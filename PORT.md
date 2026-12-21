@@ -1,4 +1,4 @@
-# 叠时 RC22 · 给接入者和小机的说明
+# 叠时 RC23 · 给接入者和小机的说明
 
 先判断宿主真正提供什么。身份、可读库、允许哪些写入、模型和工具映射由可信宿主配置。小机只在已授权的办法中决定何时查、查什么。没有权限或无法确认身份时不查，不从聊天正文猜用户、目录或会话。
 
@@ -75,3 +75,25 @@ replace 要替换整个槽，keep 保留一份，clear 立即清空。失败时�
 有本轮独立上下文且已授权的宿主，可在生成回答前调用一次 `packet = port.before_reply(message, sufficient=False)`。与 turn 二选一。仅传当前必要短句，不传历史；按 action 清空、替换或保留本轮专用槽。visible 的限制与 turn 相同。当前已有充分证据时传 sufficient=True。宿主有自己的语义判断时用 need=True 或 False；默认 None 只看“上次、照旧、说好”等线索。拒绝检索时跳过。识别并不完备，宿主必须先遵循用户的拒绝与权限。
 
 不启用采集、语气、学习或计量，不自动写入对话历史。只使用本轮绑定的库，跨窗口须重新核实身份并绑定同一库。资料由宿主按自身表达习惯使用，不能替代决定。只有 MCP 工具的前端请用 recall，不会自动安装此钩子。
+
+## 前端能发消息事件时怎么接
+
+在宿主中选一条路径。**已能自动送消息的前端不必等模型主动发工具调用。**
+
+1. 只有 MCP 工具时，若前端能自行发起 tools/call，前端也能主动调用 recall。经本人批准启用候选后，stdio 可调用 observe 传一条适合提取的用户短句，或者用 propose 提交提炼好的内容。网关的写入模式只提供 propose 和修订等已列明能力。工具输入不要放整段历史。
+2. 能接本地 Python 时，在服务端按已确认身份绑定独立库。只要按需召回就选 before_reply。需主动提取单句候选则选下面的 turn。两条路径不要在同一轮重复执行。
+3. 已在前端存原文时，保持原有存储分工。接收历史、把过去资料交给当前模型、把候选变成已确认记录是独立的能力。仅存档不会让模型自动读到。
+
+下例中，宿主每收到一条用户新消息调用一次 on_user_text，传用户本轮文字。只有授权时才让 capture_enabled 为 True。不要传系统消息、内部推理、工具输出或整个历史数组。
+
+```python
+from dieshi_trial import MemoryPort, Store
+
+def bind_frontend(data_root, session_id, platform, *, capture_enabled=False):
+    port = MemoryPort(Store(data_root), session_id, platform, capture=capture_enabled)
+    def on_user_text(text):
+        return port.turn(text)
+    return on_user_text
+```
+
+将返回的 block 仅放在本次模型请求的资料槽，clear 立即清理。这个示例不修改前端历史。turn 的 capture 仅提取符合条件的用户单句（最多 500 字符）进入待审，不自动保存助手回复。Hermes 适配仍需平台、会话和请求钩子匹配。前端自行提供事件，无须特定模型。请先用虚构测试会话确认实际回调次数。

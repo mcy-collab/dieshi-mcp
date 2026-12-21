@@ -390,9 +390,10 @@ class Store:
         if calc:out['calculation']=calc
         with self.tx() as db:
             alias=db.execute('SELECT * FROM aliases WHERE phrase=?',(norm(q),)).fetchone()
-            lookup=q
+            identifier=''
             if lane=='daily' and not literal and mode=='full' and not alias:
-                lookup=identifier_query(q) or q
+                identifier=identifier_query(q)
+            lookup=identifier or q
             separated={(a,b) for a,b in db.execute('SELECT a,b FROM separate')}
             fast=(self.indexed and lane=='daily' and len(q)<=120 and not alias
                   and not self.encoder and not plan(q,self.scope) and not request(q,self.scope)
@@ -417,6 +418,12 @@ class Store:
             if r['parent'] and rows.get(r['parent'],{}).get('rev')!=r['parent_rev']:del rows[k]
         pool={k:r for k,r in rows.items() if r['topic']!='tone' and r['kind']!='paraphrase'}
         chosen=[k for k,r in pool.items() if hits(lookup,r['tags'])]
+        if identifier:
+            # Suffix matches can refer to a different object. Require the complete key.
+            key=('joined',norm(identifier))
+            chosen=[k for k in chosen if key in tag_keys(pool[k]['tags'])]
+            if not chosen:
+                return dict(out,hint='请按一个物件的完整名称查询编号。')
         if lane=='daily' and extended:
             # A positive label can literally occur inside its own negation.
             # Do not let a substring such as 喜欢被安排 outrank a clear aversion.
@@ -495,14 +502,16 @@ class Store:
             grouped={}
             for i in ids:
                 c=pool[i]
-                groups=tag_keys(c['tags']) if c['topic']=='custom' else ('',)
-                for group in groups:
-                    grouped.setdefault((c['topic'],group),set()).add(c['note'])
+                # An exact tag clash remains a clash across topic labels.
+                for group in tag_keys(c['tags']):
+                    grouped.setdefault(group,set()).add(c['note'])
+                if c['topic']!='custom':
+                    grouped.setdefault(('topic',c['topic']),set()).add(c['note'])
             return any(len(notes)>1 for notes in grouped.values())
         if conflict(chosen):return dict(state='conflict',facts=[],hint='有多条不同记录，请核对后再答。')
         direct=set(chosen)
         if len(chosen)>5:return dict(state='conflict',facts=[],hint='命中范围过宽，请缩小问题。')
-        if not literal:
+        if not literal and not identifier:
             for _ in range(2):
                 previous=set(chosen)
                 for a,b in links:

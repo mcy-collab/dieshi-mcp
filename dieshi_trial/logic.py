@@ -128,7 +128,8 @@ def tag_keys(tags_text):
 # Expand only complete, short identifier questions; date questions keep their wording.
 _IDENTIFIER=re.compile(
     r'(?:请问)?(?:上次说的|之前说的|还记得)?(?:我的|那个)?'
-    r'([一-鿿a-zA-Z0-9]{2,18}?)(?:是几号|的?编号(?:是多少|是什么|是几号)?)[吗呢]?[?？]?')
+    r'([一-鿿a-zA-Z0-9]{2,18}?)(?:的?编号(?:是多少|是什么|是几号|几号)?|是?几号)'
+    r'(?:来着)?[吗呢呀啊]?[?？]?')
 
 def identifier_query(q):
     m=_IDENTIFIER.fullmatch(q.strip())
