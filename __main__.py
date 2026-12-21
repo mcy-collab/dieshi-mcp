@@ -1,16 +1,20 @@
 import runpy
 import sys
 
-if sys.argv[1:2] == ['setup']:
-    del sys.argv[1]
-    runpy.run_module('dieshi_trial.setup', run_name='__main__')
-elif sys.argv[1:] == ['check']:
+if sys.argv[1:2] in (['setup'], ['doctor']):
+    tool = sys.argv.pop(1)
+    runpy.run_module('dieshi_trial.'+tool, run_name='__main__')
+elif sys.argv[1:] in (['check'],['check','--full']):
     import sqlite3
     import unittest
-    print('Dieshi RC19 public | synthetic offline checks | Python', sys.version.split()[0],
+    from dieshi_trial.version import RELEASE
+    full = sys.argv[-1]=='--full'
+    print('Dieshi', RELEASE, 'full discovery' if full else 'installation subset', '| Python', sys.version.split()[0],
           '| SQLite', sqlite3.sqlite_version, flush=True)
-    suite = unittest.defaultTestLoader.loadTestsFromNames(
-        ['tests.test_setup', 'tests.test_gateway', 'tests.test_boundaries', 'tests.test_freeze', 'tests.test_port', 'tests.test_companion'])
+    from pathlib import Path
+    root = Path(__file__).resolve().parent
+    suite = unittest.defaultTestLoader.discover(str(root/'tests'), top_level_dir=str(root)) if full else unittest.defaultTestLoader.loadTestsFromNames(
+        ['tests.test_setup', 'tests.test_gateway', 'tests.test_boundaries', 'tests.test_freeze', 'tests.test_port', 'tests.test_companion', 'tests.test_transition', 'tests.test_application', 'tests.test_rc21', 'tests.test_rc22'])
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     sys.exit(0 if result.wasSuccessful() and not result.skipped else 1)
 else:

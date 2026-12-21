@@ -2,13 +2,15 @@
 import json,os,sqlite3,time
 from pathlib import Path
 from contextlib import contextmanager
+from .transition import threshold
 from .evidence import qualify
 from . import situations,reading,postings,phrases,adaptive,timeline,lenses as facets,courses
 from .weave import plan,weave
 from .trails import request,explore
-from .logic import (check,day,tags,validate,norm,hits,datetime,BJ,SECRET,blocked,
-                    candidate,classify,BROAD,TOPICS,STRICT,target,delta,re)
-VERSION='1.0.0-rc15'
+from .logic import (check,day,tags,tag_keys,identifier_query,validate,norm,hits,datetime,BJ,SECRET,blocked,
+                    candidate,classify,BROAD,TOPICS,target,delta,re)
+from .version import RELEASE, DB_FORMAT
+VERSION=DB_FORMAT  # compatibility for existing offline callers
 SCHEMA="""
 CREATE TABLE meter(turns INTEGER,kept INTEGER,limited INTEGER,raw_chars INTEGER,block_chars INTEGER,
  added_chars INTEGER,raw_est INTEGER,block_est INTEGER);
@@ -91,7 +93,7 @@ class Store:
 
     def status(self):
         with self.tx() as db:
-            return dict(version=VERSION,scope=self.scope,counts=dict(db.execute('SELECT status,count(*) FROM cards GROUP BY status')))
+            return dict(version=DB_FORMAT,db_format=DB_FORMAT,release=RELEASE,scope=self.scope,counts=dict(db.execute('SELECT status,count(*) FROM cards GROUP BY status')))
     def cards(self):
         with self.tx() as db:
             details={r['card']:dict(r) for r in db.execute('SELECT * FROM contexts')}
@@ -190,49 +192,52 @@ class Store:
 
     def manage(self,op,k,rev,note=None,tag=None):
         with self.tx(True) as db:
-            c=self.get(db,k,rev)
-            courses.guard(db,c,op)
-            situations.change(db,c,op)
-            if op=='approve':
-                check(c['status']=='pending')
-                if c['kind']=='lesson' and c['lane'] in ('study','course','reading'):
-                    check(db.execute('SELECT 1 FROM assessed WHERE card=? AND rev=? AND passed=1',(k,rev)).fetchone(),'方法须先用新正反例复测')
-                if c['parent']:
-                    base=self.get(db,c['parent'],c['parent_rev'])
-                    check(base['status']=='active','原卡不可用')
-                db.execute("UPDATE cards SET status='active',rev=rev+1 WHERE id=?",(k,))
-            elif op in ('pause','resume'):
-                check(c['status']==('active' if op=='pause' else 'paused'))
-                db.execute('UPDATE cards SET status=?,rev=rev+1 WHERE id=?',('paused' if op=='pause' else 'active',k))
-            elif op in ('correct','evolve'):
-                check(c['lane']!='reading' and not c['parent'] and c['status']!='stale')
-                if c['lane']=='event':
-                    check(op=='correct','新事件请单独记卡')
-                    timeline.event_note(note)
-                if op=='evolve':
-                    check(c['status']=='active')
-                    db.execute('INSERT INTO versions VALUES(?,?,?,?,?)',(k,rev,c['note'],c['tags'],int(time.time())))
-                db.execute("UPDATE cards SET note=?,tags=?,lenses='',kind='owner',topic=CASE WHEN topic='tone' THEN topic WHEN tags<>? THEN 'custom' ELSE topic END,rev=rev+1 WHERE id=?",(validate(note),tags(tag or c['tags']),tags(tag or c['tags']),k))
-            elif op=='remove':
-                db.execute('DELETE FROM feedback WHERE card=? OR card IN (SELECT id FROM cards WHERE parent=?)',(k,k))
-                db.execute('DELETE FROM versions WHERE card=?',(k,))
-                db.execute('DELETE FROM assessed WHERE card=? OR card IN (SELECT id FROM cards WHERE parent=?)',(k,k))
-                db.execute('DELETE FROM cards WHERE id=?',(k,))
-            else:raise ValueError('未知操作')
-            for (child,r) in db.execute('SELECT id,rev FROM cards WHERE parent=?',(k,)).fetchall():
-                if op=='remove':
-                    db.execute('DELETE FROM cards WHERE id=?',(child,))
-                else:
-                    db.execute("UPDATE cards SET status='stale',rev=rev+1 WHERE id=?",(child,))
-                db.execute('DELETE FROM aliases WHERE card=?',(child,))
-                db.execute('DELETE FROM links WHERE src=? OR dest=?',(child,child))
-                self.audit(db,'remove-dependent' if op=='remove' else 'invalidate',child,r+1)
-            db.execute('DELETE FROM aliases WHERE card=?',(k,))
-            if op in ('correct','evolve','remove'):
-                db.execute('DELETE FROM separate WHERE a=? OR b=?',(k,k))
-                db.execute('DELETE FROM links WHERE src=? OR dest=?',(k,k))
-            self.audit(db,op,k,rev+1)
-            return dict(id=k,action=op,rev=rev+1)
+            return self._manage(db,op,k,rev,note,tag)
+
+    def _manage(self,db,op,k,rev,note=None,tag=None):
+        c=self.get(db,k,rev)
+        courses.guard(db,c,op)
+        situations.change(db,c,op)
+        if op=='approve':
+            check(c['status']=='pending')
+            if c['kind']=='lesson' and c['lane'] in ('study','course','reading'):
+                check(db.execute('SELECT 1 FROM assessed WHERE card=? AND rev=? AND passed=1',(k,rev)).fetchone(),'方法须先用新正反例复测')
+            if c['parent']:
+                base=self.get(db,c['parent'],c['parent_rev'])
+                check(base['status']=='active','原卡不可用')
+            db.execute("UPDATE cards SET status='active',rev=rev+1 WHERE id=?",(k,))
+        elif op in ('pause','resume'):
+            check(c['status']==('active' if op=='pause' else 'paused'))
+            db.execute('UPDATE cards SET status=?,rev=rev+1 WHERE id=?',('paused' if op=='pause' else 'active',k))
+        elif op in ('correct','evolve'):
+            check(c['lane']!='reading' and not c['parent'] and c['status']!='stale')
+            if c['lane']=='event':
+                check(op=='correct','新事件请单独记卡')
+                timeline.event_note(note)
+            if op=='evolve':
+                check(c['status']=='active')
+                db.execute('INSERT INTO versions VALUES(?,?,?,?,?)',(k,rev,c['note'],c['tags'],int(time.time())))
+            db.execute("UPDATE cards SET note=?,tags=?,lenses='',kind='owner',topic=CASE WHEN topic='tone' THEN topic WHEN tags<>? THEN 'custom' ELSE topic END,rev=rev+1 WHERE id=?",(validate(note),tags(tag or c['tags']),tags(tag or c['tags']),k))
+        elif op=='remove':
+            db.execute('DELETE FROM feedback WHERE card=? OR card IN (SELECT id FROM cards WHERE parent=?)',(k,k))
+            db.execute('DELETE FROM versions WHERE card=?',(k,))
+            db.execute('DELETE FROM assessed WHERE card=? OR card IN (SELECT id FROM cards WHERE parent=?)',(k,k))
+            db.execute('DELETE FROM cards WHERE id=?',(k,))
+        else:raise ValueError('未知操作')
+        for (child,r) in db.execute('SELECT id,rev FROM cards WHERE parent=?',(k,)).fetchall():
+            if op=='remove':
+                db.execute('DELETE FROM cards WHERE id=?',(child,))
+            else:
+                db.execute("UPDATE cards SET status='stale',rev=rev+1 WHERE id=?",(child,))
+            db.execute('DELETE FROM aliases WHERE card=?',(child,))
+            db.execute('DELETE FROM links WHERE src=? OR dest=?',(child,child))
+            self.audit(db,'remove-dependent' if op=='remove' else 'invalidate',child,r+1)
+        db.execute('DELETE FROM aliases WHERE card=?',(k,))
+        if op in ('correct','evolve','remove'):
+            db.execute('DELETE FROM separate WHERE a=? OR b=?',(k,k))
+            db.execute('DELETE FROM links WHERE src=? OR dest=?',(k,k))
+        self.audit(db,op,k,rev+1)
+        return dict(id=k,action=op,rev=rev+1)
 
     def feedback(self,k,rev,ok,observation):
         """Owner-reported outcome, never projected as proof or a personal fact."""
@@ -328,8 +333,8 @@ class Store:
             db.execute('DELETE FROM receipts WHERE ts<?',(now-900,))
             db.execute('INSERT OR IGNORE INTO receipts VALUES(?,?,?)',(session,ref,now))
 
-    def recall(self,q,ref=None,session='',warm=False,literal=False,mode='full',*,_lesson=None):
-        value=self._query(q,ref,session,warm,literal,mode,_lesson=_lesson)
+    def recall(self,q,ref=None,session='',warm=False,literal=False,mode='full',*,_lesson=None,_interaction='auto'):
+        value=self._query(q,ref,session,warm,literal,mode,_lesson=_lesson,_interaction=_interaction)
         # Exact denials, conflict, numeric, date or event questions never
         # fall through into the collection of teaching material.
         if (value['state']=='miss' and mode!='classic' and not literal and
@@ -352,7 +357,7 @@ class Store:
                     if excerpt['state']!='miss':return excerpt
         return value
 
-    def _query(self,q,ref=None,session='',warm=False,literal=False,mode='full',*,_lesson=None):
+    def _query(self,q,ref=None,session='',warm=False,literal=False,mode='full',*,_lesson=None,_interaction='auto'):
         check(type(q) is str and 0<len(q.strip())<=1200)
         ref=today() if ref is None else ref
         day(ref)
@@ -385,12 +390,15 @@ class Store:
         if calc:out['calculation']=calc
         with self.tx() as db:
             alias=db.execute('SELECT * FROM aliases WHERE phrase=?',(norm(q),)).fetchone()
+            lookup=q
+            if lane=='daily' and not literal and mode=='full' and not alias:
+                lookup=identifier_query(q) or q
             separated={(a,b) for a,b in db.execute('SELECT a,b FROM separate')}
             fast=(self.indexed and lane=='daily' and len(q)<=120 and not alias
                   and not self.encoder and not plan(q,self.scope) and not request(q,self.scope)
                   and not db.execute("SELECT 1 FROM dirty LIMIT 1").fetchone())
             if fast:
-                rows,links=postings.shortlist(db,q,event_date,warm,graph=True)
+                rows,links=postings.shortlist(db,lookup,event_date,warm,graph=True)
             else:
                 links=list(db.execute('SELECT src,dest FROM links ORDER BY src,dest'))
                 rows={r['id']:dict(r) for r in db.execute("""SELECT * FROM cards WHERE status='active' AND lane=? AND (on_day='' OR on_day=?)""",(lane,event_date))}
@@ -398,16 +406,17 @@ class Store:
             if extended and mode=='full' and lane=='daily' and not alias and not calc and not plan(q,self.scope):
                 context=situations.lookup(db,q,ref,event_date,self.indexed)
             busy=False
-            if warm and session and self.scope=='private' and not STRICT.search(q):
+            minimum=threshold(q,_interaction) if warm and session and self.scope=='private' else None
+            if minimum is not None:
                 now=time.time()
                 busy=not db.execute("""SELECT 1 FROM receipts WHERE session=? AND ref IN ('!quiet','!tone')
                                      AND ts>=?""",(session,now-900)).fetchone() and db.execute(
                     "SELECT COUNT(*) FROM receipts WHERE session=? AND ref NOT IN ('!quiet','!tone') AND ts BETWEEN ? AND ?",
-                    (session,now-900,now)).fetchone()[0]>=5
+                    (session,now-900,now)).fetchone()[0]>=minimum
         for k,r in list(rows.items()):
             if r['parent'] and rows.get(r['parent'],{}).get('rev')!=r['parent_rev']:del rows[k]
         pool={k:r for k,r in rows.items() if r['topic']!='tone' and r['kind']!='paraphrase'}
-        chosen=[k for k,r in pool.items() if hits(q,r['tags'])]
+        chosen=[k for k,r in pool.items() if hits(lookup,r['tags'])]
         if lane=='daily' and extended:
             # A positive label can literally occur inside its own negation.
             # Do not let a substring such as 喜欢被安排 outrank a clear aversion.
@@ -486,8 +495,9 @@ class Store:
             grouped={}
             for i in ids:
                 c=pool[i]
-                group=(c['topic'],c['tags'] if c['topic']=='custom' else '')
-                grouped.setdefault(group,set()).add(c['note'])
+                groups=tag_keys(c['tags']) if c['topic']=='custom' else ('',)
+                for group in groups:
+                    grouped.setdefault((c['topic'],group),set()).add(c['note'])
             return any(len(notes)>1 for notes in grouped.values())
         if conflict(chosen):return dict(state='conflict',facts=[],hint='有多条不同记录，请核对后再答。')
         direct=set(chosen)

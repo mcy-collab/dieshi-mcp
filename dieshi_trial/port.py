@@ -65,12 +65,35 @@ class MemoryPort:
     def _valid(message):
         return type(message) is str and bool(message.strip()) and len(message) <= 1200 and '\n' not in message and '\r' not in message
 
-    def turn(self, message, visible=None):
+    def before_reply(self, message, *, need=None, sufficient=False, visible=None):
+        """Optional read-only host hook, used *instead of* turn. Never replay history."""
+        from .adaptive import denied
+        from .logic import blocked, identifier_query
+        clear = dict(action='clear', block='')
+        if (not self._valid(message) or sufficient is not False or
+                (need is not None and need is not True)):
+            return clear
+        try:
+            if blocked(message) or denied(message) or re.search(
+                    r'勿查|不查|关闭记忆|别.{0,4}调用|无需.{0,3}记忆', message):
+                return clear
+            if need is None and not identifier_query(message) and not re.search(
+                    r'还记得|上次|上回|之前|先前|以前|昨天|前天|上周|说好|约好|老规矩|'
+                    r'原来那|按惯例|照旧|接着上|我(?:的偏好|喜欢什么|不喜欢什么)|'
+                    r'^(?:查事件|查资料|查作品|查文档|沿线找|找方法|查书架)：', message):
+                return clear
+            packet = deliver(self.db.recall(message), self.limit, visible)
+            return dict(action=packet['action'], block=packet['block'])
+        except Exception:
+            log.warning('dieshi: optional lookup skipped')
+            return clear
+
+    def turn(self, message, visible=None, *, interaction='auto'):
         clear = dict(action='clear', block='')
         if not self._valid(message):
             return clear
         try:
-            packet = self._prepare(message, visible)
+            packet = self._prepare(message, visible, interaction)
         except Exception:
             log.warning('dieshi: turn skipped')
             return clear
@@ -81,7 +104,7 @@ class MemoryPort:
                 log.warning('dieshi: metrics skipped')
         return dict(action=packet['action'], block=packet['block'])
 
-    def _prepare(self, message, visible):
+    def _prepare(self, message, visible, interaction):
         quiet = bool(re.search(
             r'勿扰|先安静|专注模式|工作模式|别打扰|不要打扰|'
             r'(?:先别|别|不要|不用|停止|暂停|取消|不想).{0,6}(?:亲亲|撒娇|亲密|提醒|打扰|哄我|腻歪|聊天)', message))
@@ -91,7 +114,7 @@ class MemoryPort:
                  and not STRICT.search(message))
         lesson = {} if learn else None
         result = self.db.recall(message, session=self.key, warm=self.warm and not quiet,
-                                _lesson=lesson)
+                                _lesson=lesson, _interaction=interaction)
         if lesson:
             from .courses import rehearse
             topic = message[4:].strip() if message.startswith('查书架：') else message

@@ -2,7 +2,8 @@
 """Offline trial runner. Run without arguments for disposable MCP smoke test."""
 import argparse,sys,os,json,tempfile,subprocess,sqlite3
 from pathlib import Path
-from dieshi_trial.store import Store,initialize,VERSION,check
+from dieshi_trial.store import Store,initialize,check
+from dieshi_trial.version import RELEASE
 from dieshi_trial.fixture import seed
 from dieshi_trial.rpc import serve
 
@@ -11,7 +12,7 @@ def cmd(root,write=False):
     return [sys.executable,'-B',str(HERE if HERE.is_file() else HERE/'trial.py'),'--root',str(Path(root).absolute()),'mcp']+(['--candidates'] if write else [])
 
 def smoke():
-    print('叠时',VERSION,'· 离线试用  /  Python',sys.version.split()[0],'SQLite',sqlite3.sqlite_version,flush=True)
+    print('叠时',RELEASE,'· 离线试用  /  Python',sys.version.split()[0],'SQLite',sqlite3.sqlite_version,flush=True)
     with tempfile.TemporaryDirectory(prefix='dieshi-') as tmp:
         folder=Path(tmp)/'trial'
         db=initialize(folder)
@@ -85,7 +86,7 @@ def main():
     start.add_argument('--fixture',action='store_true')
     for op in ('mcp','config'):
         sub.add_parser(op).add_argument('--candidates',action='store_true')
-    for op in ('list','status','audit','review'):sub.add_parser(op)
+    for op in ('list','status','audit','review','inbox','review-batch'):sub.add_parser(op)
     for op in ('observe','recall'):
         a=sub.add_parser(op)
         a.add_argument('text');a.add_argument('--ref')
@@ -289,6 +290,9 @@ def main():
         elif op=='anchor':result=db.add(args.note,args.tags,kind='owner',lane=args.lane,who=args.who,origin=args.origin,on_day=args.on_day)
         elif op=='list':result=db.cards()
         elif op=='audit':result=db.history()
+        elif op in ('inbox','review-batch'):
+            from dieshi_trial.inbox import queue, interactive
+            result=queue(db) if op=='inbox' else interactive(db)
         elif op=='review':
             for c in db.cards():
                 if c['status']!='pending':continue

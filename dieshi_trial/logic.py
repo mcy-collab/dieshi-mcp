@@ -113,3 +113,25 @@ def candidate(q,ref):
         words=re.findall(r'[\u4e00-\u9fffA-Za-z0-9]{2,12}',hint)[:2]
     if not words:return None
     return dict(note=note,tags='，'.join(words[:4]),topic=topic,on_day=at if WHEN.search(note) else '')
+
+
+def tag_keys(tags_text):
+    """Match equivalent tag groups without treating a shared word as a collision."""
+    for group in re.split('[，,、；;]',tags_text):
+        parts=tuple(norm(x) for x in group.split('+'))
+        yield ('all',tuple(sorted(set(parts))))
+        yield ('joined',''.join(parts))
+        if len(parts)==2:
+            yield ('joined',parts[1]+parts[0])
+
+
+# Expand only complete, short identifier questions; date questions keep their wording.
+_IDENTIFIER=re.compile(
+    r'(?:请问)?(?:上次说的|之前说的|还记得)?(?:我的|那个)?'
+    r'([一-鿿a-zA-Z0-9]{2,18}?)(?:是几号|的?编号(?:是多少|是什么|是几号)?)[吗呢]?[?？]?')
+
+def identifier_query(q):
+    m=_IDENTIFIER.fullmatch(q.strip())
+    if not m or WHEN.search(m[1]) or blocked(q) or re.search('日期|生日|星期|日子|周末|月初|月底|几月|过节|放假|开学|出发|纪念日',q):
+        return ''
+    return m[1]+'编号'

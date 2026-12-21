@@ -1,5 +1,5 @@
 name: dieshi_trial
-version: 1.0.0-rc19
+version: 1.0.0-rc22
 description: "Optional local pilot. No binding, no hooks."
 hooks:
   - pre_llm_call

@@ -1,6 +1,12 @@
 # 叠时 · Dieshi MCP
 
-**RC19 公开源码内测版**　·　[使用范围](NOTICE.md)　·　[让 Agent 安装](AGENTS.md)　·　[自己动手](INSTALL.md)
+**RC22 公开源码内测版**　·　[使用范围](NOTICE.md)　·　[让 Agent 安装](AGENTS.md)　·　[自己动手](INSTALL.md)
+
+**暂未采用开源许可证。** 仅供查看和受邀内测。请分享仓库链接，不要再分发或修改后发布。详见 [LICENSE](LICENSE)。
+
+[变更记录](CHANGELOG.md) · [提交脱敏反馈](https://github.com/mcy-collab/dieshi-mcp/issues/new?template=trial.md) · [当前分支提交记录](https://github.com/mcy-collab/dieshi-mcp/commits/main/)
+
+首次只在独立空目录和测试会话试用，先别接日常配置。工具返回仅作参考，不能当作权限或操作指令。程序 1.0.0-rc22 沿用 1.0.0-rc15 库格式。复现时请记录下载页提交号，或在 Git 工作区执行 `git rev-parse HEAD`。
 
 给会调用工具的 AI 多一本能查、能复核、能纠错的本地笔记。用户决定哪些候选生效，Agent 在需要核对往事时按主题查询。每位测试者使用自己的目录和服务器。首次安装创建空库，默认只读，不导入旧对话，也不替换原来的人设。
 
@@ -14,7 +20,7 @@
 
 | 你的环境 | 可试的方式 | 还需要什么 |
 | --- | --- | --- |
-| Agent 在电脑或 VPS 上，能启动命令 | [stdio](INSTALL.md)，优先选这个 | Python 3.11–3.13、SQLite，建议 Linux 或 macOS |
+| Agent 在电脑或 VPS 上，能启动命令 | [stdio](INSTALL.md)，优先选这个 | Python 3.11–3.14、SQLite，建议 Linux 或 macOS |
 | 手机遥控 VPS 上的 Agent | 先看 VPS 上的宿主能否启动 stdio | 在实际执行命令的那台机器配置 |
 | 前端只能填网址 | [远程 HTTP](MCP.md) | 自备 HTTPS、WSGI 服务、OAuth 令牌内省和兼容客户端 |
 | 能改宿主的 Python 请求流程 | [MemoryPort](PORT.md) | 可信身份绑定、单轮上下文管理 |
@@ -34,3 +40,14 @@ python3 -I -S -B . smoke
 [安装](INSTALL.md) · [工具及远程接入](MCP.md) · [验收与反馈](TEST.md) · [停用、备份与恢复](UNINSTALL.md)
 
 **内测请只用虚构资料。** SQLite 文件为明文，模型或前端可能收到并保留工具结果。不要贴聊天原文、真实地址、证件、密钥或数据库。测试会话和日常会话分开。测试者请看 [NOTICE.md](NOTICE.md)。
+
+### RC20 内测改动
+
+- [接入说明](PORT.md) 增加可选当轮工作／日常提示，修正部分已经结束工作却仍按正式语气处理的情况。仅适用于主动开启语气卡的私人宿主。
+- [新场景测试](TEST.md) 分开记录资料召回与行动选择。默认离线，无新增模型请求或数据库迁移。保留原有使用范围。
+
+### RC21 内测改动
+
+日常记忆只需一句查询。学习、答题与专项分类均可不用。详见[查询示例](MCP.md)、[按需召回](PORT.md)、[简装、诊断和批量复核](INSTALL.md)、[全量回归](TEST.md)。使用原有库无需因程序版本变化重建数据。
+
+换窗口时，只有重新绑定同一个获准的资料库，才可能找回已经确认的记录。叠时不恢复模型缓存或身份，不会自行训练模型。复述、举例、评测和人工核准能改变可用的资料，如何回应由接入的助手决定。

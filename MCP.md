@@ -44,3 +44,7 @@ gunicorn --bind 127.0.0.1:8765 --forwarded-allow-ips=127.0.0.1 'dieshi_trial.gat
 ## C · 宿主自带 Python 钩子
 
 见 [PORT.md](PORT.md)。每轮只选一条路径。只有单轮消息副本可控时才开启自动注入。原生试验绑定使用 DIESHI_TRIAL_HOME、DIESHI_TRIAL_SESSION 和 DIESHI_TRIAL_PLATFORM，默认平台 cli。WARM、CAPTURE、LEARN、METRICS、RECEIPTS 都要冠以 DIESHI_TRIAL_ 前缀，默认不启用，分别控制交流提示、采集、学习、计量及用量回执。学习还要可信宿主提供回调。普通 MCP 无需这些环境变量。切勿把永久历史当成本轮资料槽。
+
+## 日常查询
+
+默认 `recall({"query":"上次的风铃放哪里了"})`。专项可加可选字段，例如 `{"area":"事件","query":"昨天 曲目 最早"}`。area 可选资料、作品、事件、文档、方法、书架、练习、交叉、关联。旧前缀仍有效，二者选其一。事件格式为日期、标签和可选最早／最晚／时刻，交叉用“语言+关系”等组合。没有开放的新审批工具。stdio status 的 release 是程序版本，db_format 是磁盘格式，旧字段 version 保留原格式含义。HTTPS 不额外暴露 status。
