@@ -1,0 +1,79 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>叠时 · 顺着一张收据</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f2e9;color:#203e40;font:15px/1.65 system-ui,"PingFang SC",sans-serif}main{max-width:640px;margin:auto;padding:21px clamp(15px,5vw,36px) 65px}
+header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font:13px Georgia,serif;letter-spacing:2px;border-bottom:1px solid #28494a;padding-bottom:14px}
+h1,h2,.record{font-family:"Songti SC","Noto Serif CJK SC",serif;font-weight:500;line-height:1.55}h1{font-size:clamp(28px,7vw,37px);letter-spacing:1px;margin:17px 0 0}h2{font-size:20px;margin:11px 0}
+p{margin:4px 0 10px}small,footer,summary{font-size:13px;color:#51645f}
+button,select{background:transparent;color:inherit;font:inherit;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}button:focus-visible,select:focus-visible{outline:3px solid #a34a26}
+.select{margin:20px 0 12px;border-top:1px solid #b5c3ba;border-bottom:1px solid #b5c3ba}select{font-weight:550;min-width:0;flex:1;max-width:68%;font-size:16px;text-align:center}button.step{font-size:22px;width:44px}
+nav{background:#dfe6dc;padding:4px;border-radius:8px}nav button{flex:1;border-radius:5px;font-size:14px}
+nav button[aria-pressed=true],#fix{background:#235455;color:#fff}
+.card{position:relative;background:#fffcf6;border:1px solid #c8d3c9;border-left:3px solid #518980;padding:12px 14px 14px;margin:10px 0;border-radius:3px 11px 11px 3px}
+.card.extra{border-left-color:#b24f2e}.card.missing{background:transparent;border:1px dashed #9f755e}
+.card .record{margin:5px 0 0;font-size:17px}.cue{color:#2a6967;letter-spacing:.4px}
+.extra small,.missing small,em{font-style:normal;color:#9a4025}
+#fix{display:block;width:100%;border-radius:8px;margin:12px 0}
+#fix[hidden]{display:none}
+#metrics{margin:13px 0 7px;font-size:14px;font-variant-numeric:tabular-nums}
+#judge{background:#e8e5d9;padding:14px;border-radius:8px;margin:12px 0}
+details{margin-top:16px}summary{cursor:pointer;min-height:44px;padding:8px 0}table{width:100%;font-size:14px;border-collapse:collapse;text-align:right}th:first-child,td:first-child{text-align:left}td,th{padding:7px 3px;border-bottom:1px solid #b4c2b9}footer{margin-top:20px;padding-top:12px;border-top:1px solid #b4c2b9}
+#jump{padding:0;text-decoration:underline;text-underline-offset:4px;color:#8f4129}
+</style><main>
+<header><span>叠 时　/　04</span><span>FIELD NOTES　·　RC4</span></header>
+<h1>顺着一张收据</h1>
+<small>在 18 条虚构记录里，试试一句话能带回什么。</small>
+<div class="row select"><button class="step" id="prev" aria-label="上一题">←</button><select id="choose" aria-label="选择题目"></select><button class="step" id="next" aria-label="下一题">→</button></div>
+<nav><button id="literal">只查标签</button><button id="extended">沿线找</button></nav>
+<section aria-live="polite">
+<h2 id="query"></h2>
+<div id="metrics"></div>
+<div id="records"></div>
+<button id="fix" hidden></button>
+<div id="judge"></div>
+</section>
+<button id="jump">去第 5 题，试着拆开一次错误关联 →</button>
+<details><summary>看全部十题的成绩与局限</summary>
+<table><thead><tr><th>方法</th><th>找对</th><th>多找</th><th>漏掉</th></tr></thead><tbody id="counts"></tbody></table>
+<p>逐题累计 13 条应找回的材料。每条只计一次，表中保留人工纠正前的结果。题目和答案由开发者编写，调试时用过，不能当作陌生用户或真实模型的成绩。</p>
+<p>只查标签要求问句包含完整标签。沿线找还能匹配正文片段，再从找到的卡上取少见短语或标签，向外多查一层。两条记录出现同样的字，可能说的是两件事。</p>
+</details><footer>本页离线回放 Python 引擎的实跑结果。橙色标注与说明来自预先编写的对照答案。收起关联只切换本页复演，刷新后复位。不会读取、保存或上传你的记忆。</footer>
+<noscript>请用可运行 JavaScript 的浏览器查看。</noscript>
+</main><script>
+const data=__FIELD_JSON__, el=id=>document.getElementById(id);
+let i=0,mode='extended',fix=false,undone=false;
+const label=m=>m==='literal'?'只查标签':'沿线找';
+function add(node,tag,text,cl=''){const e=document.createElement(tag);e.className=cl;e.textContent=text;node.appendChild(e);return e}
+data.cases.forEach((c,n)=>{add(el('choose'),'option',String(n+1).padStart(2,'0')+'　'+c.title).value=n});
+for (const m of ['literal','extended']){
+ const tr=add(el('counts'),'tr','');add(tr,'td',label(m));
+ for(const k of ['correct','extra','missed'])add(tr,'td',data.counts[m][k]);
+ el(m).onclick=()=>{mode=m;render()}
+}
+function change(n){i=(n+data.cases.length)%data.cases.length;render()}
+el('prev').onclick=()=>change(i-1);el('next').onclick=()=>change(i+1);el('choose').onchange=e=>change(+e.target.value);
+el('jump').onclick=()=>{mode='extended';change(4);el('choose').scrollIntoView({block:'center'})};
+el('fix').onclick=()=>{fix=!fix;undone=!fix;render()};
+function render(){
+ el('choose').value=i;const c=data.cases[i],canFix=i===4&&mode==='extended';
+ for(const m of ['literal','extended'])el(m).setAttribute('aria-pressed',String(m===mode))
+ const r=canFix&&(fix||undone)?(fix?data.corrected:data.restored):c[mode].result;
+ const refs=r.references||r.facts, missing=c.wanted.filter(k=>!refs.some(x=>x.id===k));
+ el('query').textContent=c.query;el('records').replaceChildren()
+ const n=c.wanted.length-missing.length;
+ el('metrics').textContent='找对 '+n+' 条　·　多找 '+(refs.length-n)+' 条　·　漏掉 '+missing.length+' 条';
+ for(const [j,x] of refs.entries()){
+   const ok=c.wanted.includes(x.id),a=add(el('records'),'div','','card '+(ok?'':'extra'));
+   const route=x.source?'从第 '+x.source+' 条延伸':mode==='literal'||x.via==='tag'?'标签匹配':'正文匹配';
+   add(a,'small',(j+1)+'　'+route+(x.cue?' · '+x.cue:'')+(ok?'':' · 误召回'),'cue');
+   add(a,'p',x.note,'record');
+ }
+ if(!refs.length)add(el('records'),'p',r.hint||'没有找到线索。')
+ for(const k of missing){
+   const a=add(el('records'),'div','','card missing');
+   add(a,'small','对照答案 · 这条漏了');add(a,'p',data.notes[k-1],'record')
+ }
+ el('fix').hidden=!canFix;el('fix').textContent=fix?'撤销，恢复这条关联':'这两张船票无关，拆开试试';
+ el('jump').hidden=i===4;el('judge').textContent=canFix&&fix?'已拆开。再次找古桥，只会带回票据。展览记录仍留在库里，可以单独查询。':mode==='literal'?'这次只按完整标签查找。切到「沿线找」比较结果。':c.note
+}
+render()
+</script></html>

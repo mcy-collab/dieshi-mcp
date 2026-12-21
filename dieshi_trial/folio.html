@@ -1,0 +1,125 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>叠时 · 记忆手帖</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#233e39;background:#eeefe9;font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;--ink:#214f46;--edge:#cbd5cd;--paper:#fffef9;--soft:#596e67;overflow-wrap:anywhere}
+main{max-width:1024px;margin:auto;padding:24px clamp(15px,4vw,48px) 112px}header,footer,.row,nav,.tools,.tags{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header,footer,.spread{justify-content:space-between}header{padding-bottom:16px;border-bottom:1px solid #adbbb3}h1,h2,h3,blockquote,.number{font-family:Georgia,"Songti SC","STSong",serif;font-weight:500;margin:0}h1{font-size:26px;letter-spacing:.12em}h2{font-size:clamp(23px,4vw,33px);line-height:1.42;margin:5px 0 12px}h3{font-size:20px}small,.meta,footer{color:var(--soft);font-size:12px}.label{font:12px Georgia,serif;letter-spacing:.15em;color:#5e7369}.badge,.tag{font-size:12px;padding:3px 10px;border-radius:5px;background:#e0ebe6;color:#245748}.badge{background:#e9e3d6;color:#735737}button,input,textarea{font:inherit;border:1px solid var(--edge);border-radius:9px;min-width:0;color:inherit;background:var(--paper);padding:9px 14px}button{cursor:pointer;transition:background .16s}button:hover{border-color:#5e8a7d}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #a37849}button.on,.primary{color:white;background:var(--ink);border-color:var(--ink)}input,textarea{width:100%;font-size:16px;margin:4px 0 11px}textarea{resize:vertical;min-height:96px}nav{margin:20px 0 28px;gap:4px}nav button{background:transparent;border:0;flex:1;padding:9px 0;font-size:15px;white-space:nowrap}article,.box{background:var(--paper);border:1px solid #d3dbd1;border-radius:16px;padding:clamp(16px,3.8vw,34px);margin:14px 0;box-shadow:0 6px 15px #274b3a05}.card{position:relative;min-height:300px;display:flex;flex-direction:column;justify-content:space-between;isolation:isolate;overflow:hidden}
+.card:before,.card:after{position:absolute;border:1px solid #bad0c75e;content:"";width:285px;height:172px;right:-93px;bottom:-52px;border-radius:50%;transform:rotate(-28deg);z-index:-1}.card:after{right:-68px;bottom:-63px}.card blockquote{margin:38px 0;font-size:clamp(22px,3.3vw,31px);line-height:1.7;letter-spacing:.035em}.layout{display:grid;gap:22px;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:start}.index{max-height:435px;overflow:auto;margin-top:14px}.index button{display:block;width:100%;text-align:left;background:transparent;border:none;border-radius:0;border-bottom:1px solid var(--edge);padding:14px 11px}.index button.on{color:#1a5147;background:#dfe8df}.clip{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tools button,.tags button{font-size:14px;padding:8px 12px}.tags{margin:8px 0 16px}.note{padding:10px 14px;border-left:2px solid #ac805c;background:#f6f2e9;margin:12px 0}.number{font-size:32px;color:var(--ink)}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stats .box{margin:0;padding:16px}p{margin:10px 0 14px}summary{padding:9px 0;cursor:pointer}#flash{min-height:0;color:#70532c}#flash:not(:empty){padding:10px;background:#f9f3df;border-radius:8px;margin-bottom:10px}footer{margin-top:28px;border-top:1px solid var(--edge);padding-top:14px}label{display:block;color:#47625c}
+@media(max-width:700px){main{padding-top:15px}.layout{grid-template-columns:1fr;gap:4px}.index{max-height:245px}nav{position:fixed;bottom:0;left:0;right:0;z-index:4;padding:9px 8px calc(10px + env(safe-area-inset-bottom));margin:0;background:#f9faf5;border-top:1px solid #cbd5cd}nav button{font-size:14px;min-height:43px}header{margin-bottom:18px}h1{font-size:22px}.card{min-height:272px}.card blockquote{margin:28px 0}.row button{min-height:42px}.number{font-size:27px}}
+</style>
+<main><header><div><h1>叠时</h1><div class="label">MEMORY JOURNAL　／　18</div></div><div id="mode" class="badge"></div></header><nav aria-label="手帖栏目"></nav><div role="status" id="flash"></div><section id="body">正在打开手帖…</section><footer><span>叠时　·　私人试验册</span><span id="foot"></span></footer></main>
+<script>
+'use strict';
+const sample=__PREVIEW__,local=!sample,$=s=>document.querySelector(s),key=location.hash.slice(1);
+let data=sample,tab=0,ix=0,filters=[],query='',result=null,back=false,busy=false;
+if(local&&key)history.replaceState(null,'',location.pathname);
+const esc=v=>String(v??'').replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));
+const btn=(text,op,id='',cl='')=>'<button type="button" data-op="'+op+'" data-id="'+esc(id)+'" class="'+cl+'">'+esc(text)+'</button>';
+const dash=(k,v)=>'<div class="box"><small>'+esc(k)+'</small><div class="number">'+esc(v)+'</div></div>';
+const field=(title,n,v='')=>'<label>'+title+'<input required name="'+n+'" value="'+esc(v)+'" autocomplete="off"></label>';
+const form=(op,id,contents,title)=>'<form data-op="'+op+'" data-id="'+id+'">'+contents+'<button class="primary">'+title+'</button></form>';
+const label=(title,text)=>'<h2>'+title+'</h2><p class="meta">'+text+'</p>';
+const who={self:'本人',agent:'小机',us:'共同',unknown:'待辨认'},statusName={pending:'待核',active:'生效中',paused:'已暂停',stale:'旧版'};
+const tags=c=>'<div class="tags">'+(c.lenses||'').split(',').filter(Boolean).map(v=>'<span class="tag">'+esc(v)+'</span>').join('')+'</div>';
+const active=()=>data.cards.filter(c=>c.lane==='daily'&&c.topic!=='tone'&&c.status==='active'&&!c.parent);
+const find=id=>data.cards.find(c=>c.id===Number(id));
+const pending=()=>data.cards.filter(c=>c.status==='pending'&&c.lane!=='course');
+function draw(){
+ const n=data.tickets.length+pending().length;
+ $('nav').innerHTML=['手帖','交叉','浮现','待核'+(n?' '+n:''),'学习'].map((t,i)=>btn(t,'tab',i,i===tab?'on':'')).join('');
+ $('#mode').textContent=local?'本机演练 · 私人库':'离线样本 · 刷新重置';
+ $('#foot').textContent=local?'只在本机试验库保存':'只在本页模拟，不写入记忆库';
+ $('#body').innerHTML=[book,intersect,recall,review,learn][tab]();
+}
+function book(){
+ const cards=active(),len=cards.length;
+ ix=len?(ix+len)%len:0;
+ const c=cards[ix];
+ let body=label('一张卡，记住一件事。','点卡片下方的「翻面」，看它从哪里来、改过什么。');
+ if(c){
+ const past=data.versions.filter(r=>r.card===c.id).map(r=>'<div class="note">旧版 '+r.rev+'<br>'+esc(r.note)+'</div>').join('');
+ const details='<h3>记录来源</h3><p>'+esc(c.origin||'本人核准的候选')+'</p><small>检索词　'+esc(c.tags)+'</small>'+past;
+ body+='<div class="layout"><div><article class="card"><div class="row spread"><span class="label">NO. '+String(c.id).padStart(3,'0')+'</span><small>'+who[c.who]+'　·　版本 '+c.rev+'</small></div>'+(back?details:'<blockquote>'+esc(c.note)+'</blockquote>')+tags(c)+'<div class="row spread"><small>'+esc(c.seen)+' 录入</small>'+btn(back?'正面':'翻面','flip')+'</div></article><div class="row spread">'+btn('上一张','move',-1)+'<small>'+(ix+1)+' / '+len+'</small>'+btn('下一张','move',1)+'</div>';
+ if(local&&c.topic==='custom')body+='<details><summary>申请更正这张卡</summary>'+form('request',c.id,field('建议原文','note',c.note)+field('检索词','tags',c.tags),'送入待核')+'<small>采纳后视角标记和旧关联会清空，关联练习需重审。</small></details>';
+ body+='</div><div class="index">'+cards.map((x,i)=>'<button data-op="pick" data-id="'+i+'" class="'+(i===ix?'on':'')+'"><small>第 '+(i+1)+' 张　·　'+esc(x.origin||'候选')+'</small><span class="clip">'+esc(x.note)+'</span></button>').join('')+'</div></div>';
+ }else body+='<p>还没有生效的生活卡。</p>';
+ if(local)body+='<details class="box"><summary>写一张手记</summary>'+form('add',0,field('手记','note')+field('检索词，用逗号分隔','tags')+field('视角','lenses','日常'),'提交待核')+'</details>';
+ return body;
+}
+function intersect(){
+ const cs=active().filter(c=>c.lenses&&(!c.on_day||c.on_day===data.today)),ls=[...new Set(cs.flatMap(c=>c.lenses.split(',')))];
+ filters=filters.filter(f=>ls.includes(f));
+ const matches=cs.filter(c=>filters.every(f=>c.lenses.split(',').includes(f)));
+ return label('从不同角度读同一页','同时选择多个视角，只显示一张卡上同时具备的标记。')+'<div class="tags">'+ls.map(f=>btn(f,'filter',f,filters.includes(f)?'on':'')).join('')+btn('清空','reset')+'</div><small>交集　'+matches.length+' 张</small>'+matches.map(c=>'<article>'+tags(c)+'<h3>'+esc(c.note)+'</h3><p>'+btn('查看原卡','open',c.id)+'</p></article>').join('');
+}
+function recall(){
+ const qs=['唱片','样本','陶杯'];
+ let text=label('哪一段记忆浮上来了？',local?'输入问题，查看引擎本轮实际返回的参考资料。':'本页按已生效生活卡的标签演示。完整引擎在本机版运行。')+form('ask',0,field('线索','q',query),'找一找')+'<div class="tags">'+qs.map(q=>btn(q,'quick',q)).join('')+'</div>';
+ if(!result)return text;
+ const rows=[...(result.facts||[]),...(result.references||[])];
+ return text+'<div class="note">'+esc(result.hint||(rows.length?'找到可供核对的记录。':'没有可用记录。'))+'</div>'+rows.map(c=>'<article><small>卡片 '+esc(c.id)+'　·　'+esc(c.on_day||'未限定日期')+'</small><h3>'+esc(c.note)+'</h3>'+(active().some(x=>x.id===c.id)?btn('查看原卡','open',c.id):'')+'</article>').join('');
+}
+function review(){
+ const a=data.tickets.map(t=>'<article><small>修订申请　·　原卡 '+t.card+' / v'+t.rev+'</small><p>'+esc(find(t.card)?.note)+'</p><div class="note">建议改为<br>'+esc(t.note)+'<br>检索词　'+esc(t.tags)+'</div><p class="meta">采纳会保留旧文，清空旧视角与关联，并使依附的练习失效。</p><div class="row">'+btn('采纳修订','yes',t.ticket,'primary')+btn('保留原文','no',t.ticket)+'</div></article>').join('');
+ const b=pending().map(c=>'<article><small>新候选　·　'+esc(c.tags)+'</small><h3>'+esc(c.note)+'</h3>'+tags(c)+'<div class="row">'+btn('确认收录','approve',c.id,'primary')+btn('放弃候选','discard',c.id)+'</div></article>').join('');
+ return label('决定哪些可以记住','候选在你确认前不会参与检索。教材复述在「学习」里单独核对。')+(a+b||'<article>本轮已核对完。</article>');
+}
+function learn(){
+ const u=data.usage.host_usage,m=data.usage.memory,fraction=data.usage.cache_fraction;
+ return label('小机学到了什么','从教材原文核对复述。答题通过后，还要用一组新的正反例复测。')+data.progress.map(p=>{
+ const src=find(p.card),c=data.cards.find(x=>x.parent===src.id&&x.kind==='lesson'&&x.status!=='stale');
+ let t='<article><small>'+esc(src.origin)+'　·　已练习 '+p.attempt+' 轮</small><p>'+esc(src.note)+'</p>';
+ if(c){
+ t+='<div class="note">复述 · '+statusName[c.status]+'<br>'+esc(c.note)+'</div><small>检索词　'+esc(c.tags)+'</small>';
+ if(local&&c.status==='pending')t+=data.verified.includes(c.id)?btn('核准复述','approve',c.id,'primary'):form('assess',c.id,field('新正例','good')+field('新反例','bad'),'复测');
+ if(local&&['active','paused'].includes(c.status))t+=c.status==='active'?btn('暂停复述','pause',c.id):btn('恢复复述','resume',c.id);
+ if(!local)t+='<p class="meta">复测和批准只在本机版开放。</p>';
+ }return t+'</article>'}).join('')+'<h3>用量核对</h3><p class="meta">示例回执含合成数字。缓存比例仅按有缓存报告的输入计。重复文本未追加不代表服务商折扣。</p><div class="stats">'+dash('输入 Token',u.inputs??'—')+dash('有回执的缓存比例',fraction!=null?(100*fraction).toFixed(1)+'%':'未知')+dash('原文字符',m.raw_chars)+dash('实际追加字符',m.added_chars)+'</div>';
+}
+async function action(op,id,args={}){
+ if(busy)return;
+ busy=true;
+ $('#flash').textContent='';
+ try{
+ const c=data?find(id):null;
+ if(op==='tab'){tab=+id;back=false}
+ else if(op==='move'||op==='pick'||op==='open'){
+ ix=op==='pick'?+id:op==='open'?active().findIndex(x=>x.id===+id):ix+Number(id);
+ tab=0;back=false;
+ }
+ else if(op==='flip')back=!back;
+ else if(op==='filter')filters=filters.includes(id)?filters.filter(f=>f!==id):filters.concat(id);
+ else if(op==='reset')filters=[];
+ else{
+ if(op==='quick'){op='ask';args={q:id}}
+ if(op==='ask')query=args.q;
+ const body=['yes','no'].includes(op)?{op:'review',ticket:+id,accept:op==='yes'}:{op,id:+id,rev:c?.rev,...args};
+ if(local){
+ const response=await fetch('/owner',{method:'POST',headers:{'Content-Type':'application/json','X-Desk':key},body:JSON.stringify(body)});
+ if(!response.ok)throw Error(response.status===403?'管理链接已失效，请从终端重新打开。':'操作未生效，请核对输入或点此重新加载。');
+ data=await response.json();
+ if(op==='ask')result=data.result;
+ else if(op==='assess')$('#flash').textContent=data.result.passed?'复测通过，仍需核准。':'这组例子未通过，请换一组。';
+ }else if(op==='ask'){
+ const rows=active().filter(x=>x.tags.split(',').some(t=>query.includes(t)));
+ result=/别查|不要|不查|勿查/.test(query)?{hint:'已跳过本次查询。'}:{facts:rows};
+ }else if(body.op==='review'){
+ const t=data.tickets.find(x=>x.ticket===+id),r=find(t.card);
+ if(body.accept){
+ data.versions.push({card:r.id,note:r.note,rev:r.rev});
+ r.note=t.note;r.tags=t.tags;r.lenses='';r.rev++;
+ }
+ data.tickets=data.tickets.filter(x=>x!==t);
+ }else if(op==='approve'&&c?.status==='pending'){c.status='active';c.rev++}
+ else if(op==='discard'&&c?.status==='pending')data.cards=data.cards.filter(x=>x!==c);
+ if(op==='list')result=null;
+ if(op!=='ask'&&op!=='list'){result=null;if(!$('#flash').textContent)$('#flash').textContent=local?'本机演练库已更新。':'已在本页模拟，刷新可恢复。'}
+ }
+ draw();
+ if(['tab','open','pick'].includes(op))window.scrollTo(0,0);
+ }catch(err){$('#flash').textContent=err.message+' ';if(local)$('#flash').insertAdjacentHTML('beforeend',btn('刷新数据','list'))}
+ finally{busy=false}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-op]');if(b)action(b.dataset.op,b.dataset.id)});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;action(f.dataset.op,f.dataset.id,Object.fromEntries(new FormData(f)))});
+if(local)action('list',0);else draw();
+</script></html>

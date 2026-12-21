@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>叠时 · 店里的稿纸</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f3ea;color:#183d37;font:15px/1.7 system-ui,sans-serif;margin:0}
+main{width:min(100%,700px);padding:21px clamp(15px,5vw,36px) 65px;margin:auto}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+header{border-bottom:1px solid;padding-bottom:13px;font-size:17px;letter-spacing:3px}
+small,.small{font:13px/1.7 system-ui;color:#526960;letter-spacing:.03em}
+h1,h2,blockquote{font-family:'Songti SC','Noto Serif CJK SC',serif;line-height:1.55;font-weight:600;margin:0}h1{font-size:35px;letter-spacing:.05em;margin:19px 0 0}
+h2{font-size:22px;margin-top:8px}blockquote{font-size:20px;padding:12px 0}
+p{margin:6px 0 14px}button,input,textarea,select{font:inherit;color:inherit;border:1px solid #becbbe;background:transparent;min-height:44px;border-radius:8px;padding:8px 11px;max-width:100%;min-width:0}
+button,select,summary{cursor:pointer}button:active{transform:translateY(1px)}button:focus-visible,summary:focus-visible{outline:2px solid #944525}
+nav{margin:17px 0}nav button,.modes button{flex:1;padding:7px 3px;font-size:14px}button[aria-pressed=true],.solid{background:#164f43;color:white;border-color:#164f43}
+input,select,textarea{width:100%;font-size:16px;background:#fffef9;margin:6px 0}textarea{resize:vertical;min-height:72px}
+article{background:#fffef9;border:1px solid #dfe3d6;border-radius:4px 19px 4px 4px;margin:12px 0 19px;padding:17px;box-shadow:0 5px 0 -2px #dce1d4;overflow-wrap:anywhere}
+.stamp,#msg{font:600 13px/1.65 system-ui;color:#994424}
+#msg{position:sticky;top:3px;background:#fff8df;z-index:2;overflow-wrap:anywhere}
+#msg:not(:empty){padding:9px}
+.rule{margin-top:15px;border-top:1px dashed #c1ccbd;padding-top:12px}
+#reply{font-size:17px}summary{min-height:44px;padding:10px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:right;font-variant-numeric:tabular-nums}
+td,th{padding:9px 2px;border-bottom:1px solid #d0dacd}td:first-child,th:first-child{text-align:left}
+.bar{margin:8px 0 14px;height:9px;background:#d9e3da;border-radius:5px}
+.bar div{background:#276956;height:100%;border-radius:5px}
+#queue button{margin:4px 4px 0 0;font-size:14px}
+label{display:block;color:#426156;margin-top:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+footer{border-top:1px solid #b9c9b9;padding-top:12px;margin-top:18px}
+[hidden]{display:none!important}
+
+.lesson-line{background:linear-gradient(to bottom,#e3ede6 50%,#f2eadc 50%);border-radius:7px;overflow:hidden}
+.lesson-line svg {width:100%;display:block}
+#school .chap button{border:0;min-width:40px;padding:4px;flex:1}
+#school .chap{border-bottom:1px solid #c8d0c8;padding:5px 0;gap:3px}
+#school article{margin-top:14px}
+#school #go{flex:auto}
+#school #copy{white-space:pre-line}
+#tabs{gap:4px}#tabs button{white-space:nowrap;font-size:13px}
+#school h2{margin-bottom:10px}
+
+#again8{border-left:2px solid #aa502f;padding:0 12px;margin:17px 0;font-size:17px}
+#conditions{gap:4px}#conditions button{flex:1;padding:5px 2px;font-size:14px}
+#path8{margin:8px 0 0;padding:0;list-style:none}#path8 li{padding:6px 0;border-bottom:1px dotted #bdc9c1;display:flex;justify-content:space-between;gap:15px}
+#path8 li span{text-align:right;font-weight:600}#case8 h2{margin:10px 0}
+#case8 p{margin-bottom:6px}#case8 small{display:block}
+#case8 details{border-top:1px solid #ccd5cb;margin-top:12px}
+#verdict8{font:600 19px/1.6 'Songti SC',serif;color:#93432e}
+#cost8{margin-bottom:14px}#case8{margin-bottom:10px}
+#toggle8{width:100%}#method8{padding-top:6px}
+#tabs button{min-width:40px}
+@media(max-width:440px){#tabs{display:grid;grid-template-columns:repeat(5,1fr)}}
+#quote9{font-size:clamp(20px,5vw,25px);padding:16px 0}
+#cue9{margin-top:15px;border-top:1px solid #dfe3d6;padding-top:12px}
+#cue9 p{margin-bottom:5px}
+#step9{font-variant-numeric:tabular-nums;letter-spacing:1px}
+#result9{color:#934221;font-weight:600}
+#hear .row button{flex:1}
+#stage10{display:flex;gap:4px}#stage10 button{flex:1;padding:6px 2px;font-size:14px}
+#reply10{color:#934221;font-size:17px;font-weight:600}
+#old10{padding-top:12px;border-top:1px solid #dfe3d6;margin-top:12px}
+#fix details{margin:12px 0}
+
+#pieces .row button{flex:1;padding:6px 2px;font-size:14px}
+#reply11{border-left:2px solid #aa502f;margin:6px 0 15px;padding-left:13px;font-size:17px}
+#pieces details{border-top:1px solid #ccd5cb;margin-top:12px}
+#pieces .solid{width:100%}#pieces blockquote{margin:8px 0}
+
+#phase12{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#phase12 button{padding:5px 1px;font-size:14px}
+#marker12{color:#974723;font-weight:600}
+#asked12{font-size:clamp(20px,5vw,25px);padding:17px 0}
+#result12{border-left:2px solid #9a462c;padding-left:13px;font-size:17px}
+#next12{width:100%}#scope12 article{margin-top:5px}
+#day12{margin:8px 0 0}.scopeEdit{border-top:1px solid #ccd5cb;margin-top:12px}
+#tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:5px}
+#tabs button{white-space:nowrap;letter-spacing:0}
+#n15 details{margin-top:18px;border-top:1px solid #ccd5cb;padding-top:12px}
+</style>
+<main>
+<header>叠时 <small id="where"></small></header>
+<h1>店里的稿纸</h1>
+<p>在书房改稿的习惯，能带去店里吗？</p>
+<nav id="tabs"><button data-tab="n15">换个说法</button><button data-tab="duet">词对</button><button data-tab="gap13">新词</button><button data-tab="scope12">范围</button><button data-tab="pieces">联想</button><button data-tab="fix">补漏</button><button data-tab="hear">听句</button><button data-tab="bridge">迁移</button><button data-tab="school">补习</button><button data-tab="review">试问</button><button data-tab="cost">用量</button><button data-tab="learn">修订</button><button data-tab="cross">交叉</button><button data-tab="owner" hidden>本地库</button></nav>
+<div id="msg" role="status"></div>
+<section id="n15" hidden>
+<div class="row"><small>第十五期　/　换个说法</small><small>虚构样例 · 离线回放</small></div>
+<article aria-live="polite">
+<small>手记　/　创作与配乐</small>
+<p id="note15"></p>
+<div class="rule" id="pair15"></div>
+<blockquote id="question15"></blockquote>
+<div class="stamp" id="result15"></div>
+<p id="why15"></p>
+</article>
+<label for="pick15">换一道题看结果</label><select id="pick15"></select>
+<p class="small" id="phase15"></p>
+<div class="row"><button id="prev15">上一步</button><button class="solid" id="next15">试跑</button></div>
+<details><summary>这组词是怎么想到的？</summary>
+<p id="ev15"></p><p id="demo15"></p>
+<p>这里演示的是本地修订室的操作。关闭页面不会留下任何选择。</p></details>
+</section>
+<section id="duet" hidden>
+<div class="row"><small>第十四期　/　词对</small><small>合成记录 · 离线回放</small></div>
+<article aria-live="polite">
+<small>原卡　/　练琴 × 节拍器　/　平时</small>
+<p id="note14"></p>
+<div class="rule" id="pair14"></div>
+<blockquote id="question14"></blockquote>
+<div class="stamp" id="result14"></div>
+<p id="why14"></p>
+</article>
+<label for="pick14">换个问法</label><select id="pick14"></select>
+<p class="small" id="phase14"></p>
+<div class="row"><button id="prev14">上一步</button><button class="solid" id="next14">试跑</button></div>
+<details><summary>看它从哪四句话里挑出了词</summary>
+<ol id="examples14"></ol>
+<p>两句正例里都有「弹钢琴」和「打拍子」。两句对照各留一半，单独出现都不该想起节拍器。第五句只用来复测。</p>
+<small>回放切换的是实跑结果。你可以在本地库的范围卡下用自己的例句试跑。</small></details>
+</section>
+<section id="gap13"  hidden>
+<div class="row"><small>第十三期　/　船尾的浪花</small><small>合成记录 · 回放</small></div>
+<article aria-live="polite">
+<small>原卡　·　同类情境下的习惯</small>
+<p>坐船时，我喜欢站在船尾拍浪花。</p>
+<div class="rule">原有线索　坐船 × 拍照</div>
+<blockquote id="gq"></blockquote>
+<div class="stamp" id="gh"></div>
+<p id="gr"></p><small id="gn"></small>
+</article>
+<div id="chooser" class="modes" style="display:flex;gap:5px"><button>原问</button><button>新问</button><button>易混句</button><button>问上次</button></div>
+<p class="small" id="gst"></p>
+<div class="row"><button id="gback">上一步</button><button id="gnext" class="solid">试跑新词</button></div>
+<details><summary>如果把相似问法当成反例呢？</summary>
+<p>「我搭船时习惯怎么按快门？」也会找到这张卡。把它作为应该留空的反例时，本次提交被拦下，原卡没有改变。</p>
+<small>正式试用时，只有本机维护者能确认新词。这里的按钮切换程序实跑快照，不写入数据。</small></details>
+</section>
+<section id="scope12"  hidden>
+<label for="case12">第十二期　 /　两张卡，十种问法</label>
+<select id="case12"></select>
+<div id="phase12"><button>待确认</button><button>那一次</button><button>加惯例</button><button>停惯例</button></div>
+<p class="small" id="day12"></p>
+<article aria-live="polite">
+<div class="row"><small id="pos12"></small><small>模拟日期　2026.12.20</small></div>
+<blockquote id="asked12"></blockquote>
+<div class="rule" id="marker12"></div><p id="result12"></p><small id="reason12"></small>
+</article>
+<button class="solid" id="next12">下一句</button>
+<details><summary>看这两张卡是怎么找出来的</summary>
+<div id="rules12"></div>
+<p>先问平时，再问昨天。一次经历和同类情境下的惯例，分开登记、分别确认。尝试第十问，它依然会漏。</p>
+</details><p class="small">虚构手记 · 每种状态都来自临时库实测。按钮只切换回放。</p>
+</section>
+<section id="pieces" hidden>
+<label for="case11">第十一期　 /　旧物三件</label>
+<select id="case11"></select>
+<div class="row" id="stage11"><button>逐组找</button><button>合起来找</button><button>暂停第二组</button></div>
+<article aria-live="polite">
+<small id="state11"></small>
+<blockquote id="ask11"></blockquote>
+<div id="reply11"></div><p id="why11" class="small"></p>
+<details><summary>翻看两组例句</summary><div id="examples11"></div></details>
+</article>
+<button class="solid" id="next11">下一句</button>
+<p class="small">八句离线回放，使用三件虚构的旧物。切换按钮对照同一座临时库的实测结果。不会改动你的资料。</p>
+</section>
+<section id="fix" hidden>
+<label for="question10">第十期回放　 /　一台打字机，四种问法</label>
+<select id="question10"><option>01　上回漏掉的那句话</option><option>02　新问法，没放进练习</option><option>03　另一件古董</option><option>04　上期漏掉的说法</option></select>
+<div id="stage10"><button>确认前</button><button>确认新联想</button><button>暂停联想</button></div>
+<article aria-live="polite">
+<small id="count10"></small><blockquote id="ask10"></blockquote>
+<div id="reply10"></div><p id="old10"></p>
+</article>
+<button id="loop10" class="solid" style="width:100%">换一句再试</button>
+<details><summary>它到底练了哪几句？</summary>
+<p id="eg10"></p><p id="counter10"></p>
+<p>先拿新问题和反例试跑，看看补上新联想后会不会答错别的题。试跑完，资料库自动恢复。主人确认时再测一次。</p></details>
+<p class="small">虚构案例 · 这里回放的是同一座临时库在三个时刻的结果。没有修改你的记忆。点「听句」可以试试只差一个“不”的两句话。</p>
+</section>
+<section id="hear" hidden>
+<label for="say9">第九期　 /　六句日常，四次翻书</label>
+<select id="say9"></select>
+<article aria-live="polite">
+<small id="step9"></small>
+<blockquote id="quote9"></blockquote>
+<div id="result9"></div><p id="why9"></p><div id="cue9"></div>
+</article>
+<div class="row"><button id="prev9">上一句</button><button class="solid" id="next9">下一句</button></div>
+<p class="small">虚构案例 · 程序实跑回放。第七句起，看看一段笔记怎样变成能被找回、也能被收回的知识。</p>
+</section>
+<section id="bridge" hidden>
+<label for="casepick">第八期　 /　九个场景，试着换一个条件</label>
+<select id="casepick"></select>
+<div id="conditions" class="row"><button>条件齐全</button><button>少一句</button><button>有冲突</button></div>
+<article id="case8" aria-live="polite">
+<small id="source8"></small><blockquote id="again8"></blockquote>
+<div id="verdict8"></div><p id="method8"></p>
+<ul id="path8"></ul>
+<details id="proof8"><summary>对照教材原文</summary><p id="original8"></p><small id="from8"></small></details>
+</article>
+<small id="cost8"></small>
+<button id="toggle8">模拟停用平移方法</button>
+<p class="small rule">这里回放的是虚构练习库的检索结果。词组和条件由人编写，示例与个人记忆分开。试试切到地图，再停用平移方法，看看哪些场景会受影响。</p>
+</section>
+<section id="school" hidden>
+<span class="stamp">第七期　 /　脚本演练</span><h2>一根红线，怎么就断了？</h2>
+<div class="lesson-line">
+<svg viewBox="0 0 360 130" role="img" aria-label="两块画布交接处的红线">
+<path d="M0 65 H360" stroke="#719184" stroke-dasharray="2 4"/>
+<g font-size="12" fill="#466257"><text x="12" y="21">前一屏</text><text x="12" y="117">后一屏</text></g>
+<g fill="none" stroke="#b53f38" stroke-width="2.8" stroke-linecap="round">
+<path d="M-5 38 C55 62 122 -16 170 65"/>
+<path id="tail" d="M220 65 C255 120 275 72 370 113"/></g>
+<circle cx="170" cy="65" r="4" fill="#b53f38"/><circle id="tip" cx="220" cy="65" r="4" fill="#b53f38"/>
+<text id="lineState" x="344" y="23" text-anchor="end" font-size="12" fill="#984230"></text></svg>
+</div>
+<div class="row chap" id="chapters"></div>
+<article aria-live="polite"><small id="phase"></small><h2 id="lesson-title"></h2><p id="copy"></p><small id="out"></small></article>
+<div class="row"><button id="back">上一步</button><button class="solid" id="go">继续</button></div>
+<p class="small">程序记录来自虚构教材和脚本学生。接缝示意只表达是否对齐。手机回放不会修改你的记忆。</p>
+</section>
+<section id="review">
+<select id="pick" aria-label="试题"></select>
+<article>
+<div class="stamp" id="step"></div><blockquote id="question"></blockquote>
+<div class="row modes"><button data-mode="classic">原检索</button><button data-mode="lexical">加正文</button><button data-mode="full">加小模型</button></div>
+<div class="rule" aria-live="polite"><b id="outcome"></b><p id="reply"></p><small id="explain"></small></div>
+</article>
+<div class="row"><button id="prev">上一题</button><button id="miss">看漏题</button><button id="next">下一题</button></div>
+<h2>三组开发题</h2><table><thead><tr><th>答对数</th><th>原检索</th><th>加正文</th><th>加模型</th></tr></thead><tbody id="results"></tbody></table>
+<p class="small">按返回的卡号集合评分，应该留空也算一道。模型只提议相关线索。三组题都用于开发，不能当独立盲测。</p>
+</section>
+<section id="cross" hidden>
+<span class="stamp" id="cross-kind">虚构手记　/　六张原卡</span>
+<h2>同一件事，有几种读法？</h2>
+<p>点选一个或几个视角，只留下同时符合的卡。再点一次取消。</p>
+<div id="angles" class="row" style="justify-content:flex-start"></div>
+<p class="small" id="cross-count" aria-live="polite"></p>
+<div id="cross-cards"></div>
+</section>
+<section id="cost" hidden>
+<span class="stamp">虚构演练　/　同一条红线</span><h2>不用每次都重说一遍</h2>
+<p>点选一轮，看看每次发给模型的记忆发生了什么变化。</p>
+<select id="turn" aria-label="轮次"></select>
+<article><b id="action"></b><p id="explainCost"></p><div id="bars"></div></article>
+<h2>十五题的记忆输入</h2><p id="counts"></p>
+<small>按字符粗估，中文等非 ASCII 字符按 0.6，其余按 0.3。这里没有付费调用。仍在上下文中的内容也可能计费，保留原卡不等于账单归零。</small>
+</section>
+<section id="learn" hidden>
+<span class="stamp">修订回放　/　虚构的打字机</span>
+<h2>这次，你会怎么教它？</h2><p>有人问「用色带打字的那台机器」。先核对原卡和例句，再选一个动作。</p>
+<article><b id="source"></b><p id="eg"></p><div class="row" id="choices"></div>
+<p class="rule" id="change" aria-live="polite"></p><small id="why"></small></article>
+<p class="small">这里切换的是程序实跑结果。可写的修订室随试用包提供，用同机浏览器操作。</p>
+</section>
+<section id="owner" hidden>
+<h2>本地修订室</h2><p class="small" id="status"></p>
+<label>试问一条记忆<input id="query" placeholder="查资料：跨页印刷"></label>
+<label>本轮记忆预算（字节）<input type="number" id="limit" value="1200" min="0" max="100000"></label>
+<div class="row"><button class="solid" id="ask">试问</button><button id="forget">清空本页上下文</button><button id="reload">刷新卡库</button></div>
+<pre id="answer"></pre>
+<details id="create"><summary>记一张待确认的卡</summary>
+<label>用途<select id="lane"><option value="daily">日常</option><option value="story">作品</option><option value="study">教材</option><option value="event">事件</option><option value="tone">工程语气</option><option value="archive">仅归档</option></select></label>
+<label>关于谁<select id="who"><option value="unknown">未指定</option><option value="self">我</option><option value="agent">小机</option><option value="us">我们</option></select></label>
+<label>来源<input id="origin" placeholder="如本人陈述、创作草稿"></label>
+<label>原卡<textarea id="note"></textarea></label>
+<label>检索词<input id="tags" placeholder="逗号分隔"></label>
+<p class="small">事件须选日期，卡面以 08:15 这样的北京时间加空格开头。试问「查事件：今天 曲目 最早」。工程语气不合适时可暂停或改写。</p><label id="lensField">日常卡视角，可留空<input id="lenses" placeholder="语言，关系，哲学"></label><label>限定一天，可留空<input type="date" id="date"></label>
+<button id="submitCard" class="solid">提交待核</button></details>
+<details id="reader9" hidden><summary>导入本地笔记 · TXT</summary>
+<p>只选虚构、可信的 UTF-8 纯文本。每行一段，最多 60 段，每段最多 500 字，文件不超过 30 KB。确认后可试问「查文档：蓝晒纸」。</p>
+<label>来源与版本<input id="origin9" placeholder="如 蓝晒练习 v1" maxlength="66"></label>
+<label>选择文件<input type="file" id="file9" accept=".txt"></label>
+<button id="import9">逐段提交待核</button></details>
+<details id="importer"><summary>把教材放上书架</summary>
+<label>选择本地教材 JSON<input type="file" id="file" accept=".json,application/json"></label>
+<p class="small">每次最多 30 KB。导入后逐张确认。试问「练习题：红线跨屏」，答题通过后需复测并确认。</p>
+<button id="enroll">提交待核</button></details>
+<p id="meter" class="small"></p>
+<div id="queue"></div>
+</section>
+<footer class="small" id="foot"></footer>
+</main>
+<script>
+const data=__DATA__,d=data.demo,$=id=>document.getElementById(id);
+const token=location.hash.slice(1);
+if(data.local)history.replaceState(null,'','/');
+const text=(id,t)=>$(id).textContent=t;
+const make=(tag,s)=>{let a=document.createElement(tag);a.textContent=s;return a};
+const list=s=>Array.from(document.querySelectorAll(s));
+text('where',data.local?'本地试用  /  14':'离线回放  /  14');
+text('foot',data.local?'本地库可写，仅用虚构资料。关闭服务后临时管理链接失效。':'叠时 RC15　·　数据来自本地试验包。无需联网，不读取你的聊天。');
+function tab(id){list('section').forEach(x=>x.hidden=x.id!==id);list('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tab===id))}
+list('[data-tab]').forEach(x=>x.onclick=()=>tab(x.dataset.tab));
+const names=['反馈','原题','新题'],modes=['classic','lexical','full'],all=[];
+for(let [n,g] of Object.values(d.batches).entries()){
+ const tr=$('results').insertRow();tr.insertCell().textContent=names[n]+' / '+g.length;
+ for(let m of modes)tr.insertCell().textContent=g.filter(x=>String(x.want)===String(x[m])).length;
+ for(let [i,r] of g.entries()){all.push(r);$('pick').add(new Option(names[n]+' '+(i+1)+'　'+r.q,all.length-1))}
+}
+let index=0,mode='full';
+function show(i){
+ index=(i+all.length)%all.length;
+ const r=all[index],ids=r[mode],hit=String(ids)===String(r.want);
+ $('pick').value=index;text('step','试问　'+String(index+1).padStart(2,'0')+' / '+all.length);
+ text('question',r.q);text('outcome',hit?(ids.length?'找对了　·　仅作线索':'正确留空'):(ids.length?'找错了':'漏了一张卡'));
+ text('reply',ids.length?ids.map(k=>d.cards[k-1]).join(' / '):'这一轮没有返回卡片。');
+ text('explain',mode!=='full'?'这一步还没有使用新训练的分类器。':r.via.includes('centroid')?'问法和已确认的不同正例指向同一类意思，原卡才会被带回。':r.via.includes('body')?'在原卡正文中找到了共同的字词。':r.via.includes('examples')?'问法和确认过的例句接近。':hit?'保留未知，避免把相似的话当成同一件事。':'已有线索不足以识别这一问法。');
+ list('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+}
+$('pick').onchange=e=>show(+e.target.value);
+$('prev').onclick=()=>show(index-1);$('next').onclick=()=>show(index+1);
+$('miss').onclick=()=>{mode='full';show(all.findIndex(x=>String(x.want)!==String(x.full)))};
+list('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;show(index)});
+const stages=['第一次问','同一条卡仍可见','继续修同一条线','清空上下文','原卡被更正','预算缩至 100 字节','原卡被暂停','恢复原卡'];
+stages.forEach((s,i)=>$('turn').add(new Option((i+1)+'　'+s,i)));
+function cost(i){
+ let r=d.turns[i];
+ text('action',r.limited?'本轮只提醒资料超出预算':({keep:'沿用仍可见的卡',replace:'放入当前记录',clear:'不带旧卡'})[r.action]);
+ text('explainCost','本轮预算 '+r.budget+' 字节，实际记忆块 '+r.units+' 字节。');
+ $('bars').replaceChildren();
+ for(const [name,v] of [['原格式',r.raw_chars],['本轮有效内容',r.block_chars],['本轮新增',r.added_chars]]){
+ const bar=make('div',''),fill=make('div','');bar.className='bar';fill.style.width=(100*v/Math.max(1,r.raw_chars,r.block_chars))+'%';bar.append(fill);$('bars').append(make('span',name+'　'+v+' 字符'),bar)}
+}
+$('turn').onchange=e=>cost(+e.target.value);
+let z=d.prior_meter.memory;
+text('counts','相同检索结果下，原格式共 '+z.raw_chars+' 字符，精简后 '+z.block_chars+' 字符。估算从 '+z.raw_est+' 降至 '+z.block_est+' 个输入 token。');
+function revision(i){
+ let a=d.revision[i];text('source',a.note);text('eg','正例　'+a.positive.split('|').join('、')+'。反例　'+a.negative.split('|').join('、')+'。');
+ text('change',a.found?'找到了原卡。':'没有返回这张卡。');text('why',a.why);
+ list('#choices button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i))
+}
+d.revision.forEach((a,i)=>{let b=make('button',a.name);b.onclick=()=>revision(i);$('choices').append(b)});
+show(3);cost(0);revision(0);tab('n15');
+{
+ const a=data.near15,sel=$('pick15'),draft=a.draft;
+ let step=0;
+ text('note15',draft.note);
+ text('ev15','这张卡已经确认过三组词。'+draft.evidence.map(x=>x.join(' × ')).join('，')+'。还差一组「'+draft.words.join(' × ')+'」，留给本人判断。');
+ text('demo15','试跑会重问第一题，再试「'+a.good+'」和「'+a.questions[2]+'」。前两句都应找回这张卡，最后一句应留空。');
+ a.questions.forEach((q,i)=>sel.add(new Option(q,i)));
+ function draw(){
+  const i=sel.selectedIndex,r=a.stages[step][i];
+  text('question15','「'+a.questions[i]+'」');
+  text('pair15',draft.words.join(' × ')+'　 /　'+['待核对','试跑已回滚','本人已确认','已撤回'][step]);
+  text('result15',r.references?.length?'带回手记，仅供参考':r.state==='weak'?'知道平时，不能断定上次':'没有带回手记');
+  text('why15',i===4?'书房改稿早就确认过，撤回别的说法也不影响它。':i===2?'这次问的是编辑。两段词都在，也不能套用我的习惯。':i===3?'一次具体的经历，需要那一次的记录。':['我在店里写过稿，也在书房改过稿。店里改稿时，我也会关音乐吗？','两句问自己的话找到了手记，问编辑的那句没找到。试跑结束，日常回答还没变。','以后这样问，可以找回这条习惯。它不能证明那天店里究竟有没有放音乐。','只撤回了这组新说法。换到「书房」那一题，原来的记录还在。'][step]);
+  text('phase15','0'+(step+1)+'　/　04　　'+['发现可能的联系','试跑结束，尚未保存','模拟本人确认后再问','单独撤回后再问'][step]);
+  $('prev15').disabled=!step;text('next15',['试跑三句','模拟确认','撤回这组词','从头看'][step]);
+ }
+ sel.onchange=draw;$('next15').onclick=()=>{step=(step+1)%4;draw()};$('prev15').onclick=()=>{step--;draw()};draw();
+}
+{
+ const a=data.duet,sel=$('pick14');
+ let step=0;
+ text('note14',a.note);
+ a.questions.forEach((q,i)=>sel.add(new Option(q,i)));
+ a.sample.forEach((q,i)=>$('examples14').append(make('li',(i<2?'正例　':i<4?'对照　':'复测　')+q)));
+ function draw(){
+  const i=sel.selectedIndex,r=a.stages[step][i],ref=r.references?.[0];
+  text('question14','「'+a.questions[i]+'」');
+  text('pair14',['尚未添加词对','试跑完毕，未保存','生效中','已撤回'][step]+(step?'　 ·　'+a.trial.words.join(' × '):''));
+  text('result14',ref?'带回原卡，仅供核对':r.state==='weak'?'只知道习惯，无法确认上次':'没有带回原卡');
+  text('why14',i===4?'原来的两个词一直有效。':i===1||i===2?'这里只有一半线索。':i===5?'新旧线索不能各拿一半来拼。':step===1?'五句试跑通过。此刻已经回滚，确认后才会生效。':step===2?'两个词都出现了。还要分清问的是哪一次。':step===3?'撤回这对词，原来的记忆还在。':'换了一种说法，还没有学过。');
+  text('phase14','0'+(step+1)+'　/　04　　'+['初次试问','两句正例、两句对照、一次复测','主人确认','单独撤回'][step]);
+  $('prev14').disabled=!step;text('next14',['试跑五句','确认词对','撤回词对','从头看'][step]);
+ }
+ sel.onchange=draw;$('next14').onclick=()=>{step=(step+1)%4;draw()};$('prev14').onclick=()=>{step--;draw()};draw();
+}
+const g=data.gap13,gb=list('#chooser button');
+let gs=0,gi=0;
+function gap(){
+ let r=g.stages[gs][gi],c=r.references?.[0];
+ gb.forEach((b,i)=>b.setAttribute('aria-pressed',gi===i));
+ text('gq','「'+g.questions[gi]+'」');
+ text('gh',c?'找到一条可供核对的线索':r.state==='weak'?'仅有惯例，无法还原那一次':'没有带回卡片');
+ text('gr',c?c.note:'本轮没有提供原文。');
+ text('gn',['试问落空，修订室建议补上「搭船」和「按快门」。','原问和新问都能找到，易混句仍留空。试跑已撤销，等待你决定。','主人确认后补入新词。切换问句，看看哪些能找到。','暂停原卡后，新旧问法一起失效。'][gs]);
+ text('gst','0'+(gs+1)+'　/　04　　'+['发现缺口','试跑后回滚','确认新词','暂停原卡'][gs]);
+ $('gback').disabled=!gs;text('gnext',['试跑新词','确认新词','暂停原卡','从头看'][gs])
+}
+gb.forEach((b,i)=>b.onclick=()=>{gi=i;gap()});
+$('gnext').onclick=()=>{gs=(gs+1)%4;if(!gs)gi=0;gap()};$('gback').onclick=()=>{gs=Math.max(gs-1,0);gap()};gap();
+const c12=data.context12,q12=$('case12'),b12=list('#phase12 button');
+let active12=1;
+['那次赶工','平时的习惯','今天的进度','昨天的约定','前天的事','没提赶时间','换成朋友','明确拒绝','行程有进展','换掉所有关键词'].forEach((label,i)=>q12.add(new Option(String(i+1).padStart(2,'0')+'　'+label,i)));
+function set12(n){
+ active12=n;
+ let i=q12.selectedIndex,r=c12.stages[n][i],ref=r.references?.[0];
+ b12.forEach((b,j)=>b.setAttribute('aria-pressed',j===n));
+ text('asked12','「'+c12.questions[i]+'」');
+ text('marker12',ref?(ref.horizon==='once'?'仅此一次　/　'+ref.on_day:'同类情境　/　主人另行确认'):({weak:'先问清楚',miss:'没有找到',skip:'跳过回忆'}[r.state]||r.state));
+ text('result12',ref?ref.note:r.state==='weak'?r.hint:r.state==='skip'?'这一轮不查记忆。':'没有带回卡片。');
+ text('reason12',ref?r.hint:r.state==='weak'?(i===0?'现在有两张卡。可以改问昨天，或问平时。':'不够确定，先不带出原文。'):i===9?'意思相近，但用了词表外的说法。这题确实漏了。':i===6?'不能把我的经历套到朋友身上。':i===7?'拒绝查询优先。':i===8?'行程在排除词里。':n===0?'两张卡都还没有启用。':'需要情境与话题同时出现。');
+ text('day12',['尚未确认任何卡片。','只确认了交稿前那一次。','另外确认了一条赶工时的习惯。','暂停惯例，保留当时的记录。'][n]);
+ text('pos12',String(i+1).padStart(2,'0')+' / 10');
+}
+b12.forEach((b,i)=>b.onclick=()=>set12(i));q12.onchange=()=>set12(active12);
+$('next12').onclick=()=>{q12.selectedIndex=(q12.selectedIndex+1)%10;set12(active12)};
+c12.words.forEach((v,i)=>$('rules12').append(make('p',['什么情况　','聊的事情　','遇到就排除　'][i]+v.split('|').join('、'))));
+set12(1);
+const stages11=list('#stage11 button'),cases11=$('case11');
+let phase11=1;
+['那台旧家伙','换个语序','另一台机器','还没认出来','阁楼的旧物','隔壁的事','圆片上的歌','朋友家的歌'].forEach((v,i)=>cases11.add(new Option('0'+(i+1)+'　'+v,i)));
+function play11(n){
+ phase11=n;
+ const i=cases11.selectedIndex,c=data.scenes[i],r=c.stages[n],ref=(r.references||[])[0];
+ stages11.forEach((b,j)=>b.setAttribute('aria-pressed',j===n));
+ text('state11','0'+(i+1)+' / 08　'+(ref?'找到一张卡 · 仅供核对':'没有带回资料'));
+ text('ask11','「'+c.q+'」');
+ text('reply11',ref?ref.note:['单看每组例句，线索不够。','两组里没有足够的共同线索。','第二组暂停了，原卡还在。'][n]);
+ text('why11',ref?'两组都能对上这句话里的一部分。只能请你核对这张卡。':
+ i===2?'都能处理信件，装订和敲字却是两件事。':i===3?'想找的是打字机。「铅字」和已有说法差得太远，这次漏掉了。':
+ i===5||i===7?'换了说话对象，不能直接拿自己的经历来回答。':n===1?'':'切回「合起来找」看看变化。');
+ $('examples11').replaceChildren();
+ c.examples.forEach((v,j)=>$('examples11').append(make('small','第 '+(j+1)+' 组'+(n===2&&j===1?' · 已暂停':'')),make('p',v.split('|').join('、')),make('p','容易混淆的有 '+c.contrast[j].split('|').join('、'))));
+}
+stages11.forEach((b,i)=>b.onclick=()=>play11(i));
+cases11.onchange=()=>play11(phase11);
+$('next11').onclick=()=>{cases11.selectedIndex=(cases11.selectedIndex+1)%data.scenes.length;play11(phase11)};
+play11(1);
+const check10=data.retry10,steps10=list('#stage10 button');
+let position10=0;
+text('eg10','正例　'+check10.positive.split('|').join('、'));
+text('counter10','反例　'+check10.negative.split('|').join('、'));
+function repair10(n){
+ position10=n;
+ const i=$('question10').selectedIndex,stage=check10.stages[n],r=stage.rows[i];
+ steps10.forEach((b,j)=>b.setAttribute('aria-pressed',j===n));
+ text('count10',stage.label+'　/　原有开发题 '+stage.correct+' 同预期，共 '+stage.total+' 题');
+ text('ask10','「'+r.q+'」');
+ text('reply10',r.notes.length?'找回一张 · 仅作线索':'没有带回资料');
+ text('old10',r.notes[0]||(i===2?'拍照的古董也有年头，却不能靠「古董」两字就认成打字机。':i===3?'换成「旧家伙」，连新联想也没找回来。点「联想」看新一轮结果。':n===2?'暂停的只有这组例句，打字机的原卡还在。':'新联想尚未生效。点「确认新联想」看看变化。'))
+}
+steps10.forEach((b,i)=>b.onclick=()=>repair10(i));
+$('question10').onchange=()=>repair10(position10);
+$('loop10').onclick=()=>{$('question10').selectedIndex=($('question10').selectedIndex+1)%4;repair10(position10)};
+repair10(0);
+const clips9=data.dialog;
+function hear9(i){
+ const item=clips9[i];
+ $('say9').selectedIndex=i;
+ text('step9',String(i+1).padStart(2,'0')+' / '+clips9.length+'　'+item.label);
+ text('quote9','「'+item.q+'」');
+ text('why9',item.why);
+ text('result9',({miss:'没有带回资料',partial:'仅供参考',skip:'跳过检索',weak:'暂缓判断'})[item.state]);
+ const cue=$('cue9');cue.replaceChildren();cue.hidden=!item.refs.length;
+ for(const r of item.refs){cue.append(make('small',(r.kind==='lesson'?'复述':'原文')+'　'+(r.origin||'行程选择')+'　#'+r.id),make('p',r.note))}
+ text('next9',i===clips9.length-1?'回到开头':'下一句')
+}
+clips9.forEach((v,i)=>$('say9').add(new Option((i+1)+'　'+v.label,i)));
+$('say9').onchange=()=>hear9($('say9').selectedIndex);
+$('prev9').onclick=()=>hear9(($('say9').selectedIndex+clips9.length-1)%clips9.length);
+$('next9').onclick=()=>hear9(($('say9').selectedIndex+1)%clips9.length);
+hear9(0);
+const journeys=data.journeys,casepick=$('casepick'),switches=list('#conditions button');
+let slot8=0,stopped=false;
+for(const i of [6,7,8,0,1,2,3,4,5]){
+ const c=journeys[i];casepick.add(new Option(['从红线到','从印刷到','从提议到'][Math.floor(i/3)]+c.name,i));
+}
+function redraw8(){
+ const i=Number(casepick.value),c=journeys[i];
+ const v=c.variants[slot8],r=v.result,off=stopped&&v.after==='miss';
+ switches.forEach((b,j)=>b.setAttribute('aria-pressed',j===slot8));
+ text('source8',off?'平移方法已停用':'原有词组检索　'+(v.prior==='miss'?'没有命中':v.prior));
+ text('again8',v.query);
+ let verdict={reference:'可以参考旧方法',missing:'先问清楚',excluded:'这次不能照搬'}[v.actual];
+ let method=r.references?r.references[1].note:r.hint;
+ if(i>=6&&v.actual==='excluded')method='对方已经谢绝了。到这里就好。';
+ text('verdict8',off?'这条方法已停用':verdict);
+ text('method8',off?'这次不带回旧教材和复述。其他方法仍可使用。':method);
+ $('path8').replaceChildren();
+ if(!off)for(let [k,x] of Object.entries(r.bindings||{})){
+ const li=make('li','');li.append(make('small',k),make('span',x));$('path8').append(li)
+ }
+ const show=!off&&!!r.references;
+ $('proof8').hidden=!show;$('proof8').open=false;
+ text('original8',show?r.references[0].note:'');text('from8',show?r.references[0].origin:'');
+ text('cost8',off?'试试选书或装裱，看看它们还能否找到依据。':'本轮资料片段 '+v.bytes+' 字节　·　'+(show?'原文与复述共同返回':'没有带回教材正文'));
+ text('toggle8',stopped?'重置演示，回到停用之前':'模拟停用平移方法');
+}
+casepick.onchange=redraw8;
+switches.forEach((b,j)=>b.onclick=()=>{slot8=j;redraw8()});
+$('toggle8').onclick=()=>{stopped=!stopped;redraw8()};
+redraw8();
+const lesson=data.lesson,first=lesson.rounds[0],again=lesson.rounds[1];
+const scenes=[
+['初问','还没有依据',lesson.question+'\n先查日常记忆，再查本地教材。两处都没有找到获准使用的资料。','这时该说，还不知道。','看看教材'],
+['原文','两块画布的零点不同',lesson.source.references[0].note,lesson.source.references[0].origin,'看第一次作答'],
+['错题','只照搬旧坐标，线就断了',first.note+'\n'+first.prompts.join('\n')+'\n交卷　'+first.answers.replace('|','、'),'本轮未通过。没有写入复述，下一轮换新数字。','换一组题'],
+['重试','先换到同一个坐标系',again.note+'\n'+again.prompts.join('\n')+'\n交卷　'+again.answers.replace('|','、'),'两道题都算对了。现在还在待核队列里。','看复测结果'],
+['复问','改个问法，还能找到吗？',lesson.next_question+'\n'+lesson.passed.references[1].note,'操作者用新例句复测后确认，复述和原文一起返回。','如果画布还缩放了呢'],
+['失效','这条方法有适用范围','画布存在缩放时，单做平移会出错。操作者登记了失败，旧复述停用，原教材保留。','第 '+lesson.next_round+' 组练习已就绪。缩放问题仍需其他依据。','从头看一遍']];
+let scene=0;
+function lessonStep(i){
+ scene=i;let s=scenes[i];text('phase','0'+(i+1)+'　/　06');text('lesson-title',s[1]);text('copy',s[2]);text('out',s[3]);text('go',s[4]);$('back').disabled=!i;
+ const on=i===3||i===4,x=on?170:220;
+ $('tail').setAttribute('d','M'+x+' 65 C'+(x+32)+' 119 275 72 370 113');$('tip').setAttribute('cx',x);
+ text('lineState',on?'接续':i===5?'超出适用范围':'错位');
+ list('#chapters button').forEach((el,j)=>el.setAttribute('aria-pressed',j===i))
+}
+scenes.forEach((s,i)=>{let b=make('button',s[0]);b.onclick=()=>lessonStep(i);$('chapters').append(b)});
+$('back').onclick=()=>lessonStep(Math.max(0,scene-1));$('go').onclick=()=>lessonStep((scene+1)%scenes.length);lessonStep(0);
+const angles=new Set();
+function cross(cards,local){
+ const pile=cards.filter(c=>c.lane==='daily'&&c.status==='active'&&c.lenses&&!c.parent&&c.kind!=='report'&&c.topic!=='tone');
+ const names={agent:'小机',self:'我',us:'我们',unknown:'未指定'};
+ const options=[...new Set(pile.flatMap(c=>c.lenses.split(',')))];
+ for(const t of angles)if(!options.includes(t))angles.delete(t);
+ if(local)text('cross-kind','本地卡库　/　含历史日期，点刷新卡库同步');
+ $('angles').replaceChildren();$('cross-cards').replaceChildren();
+ for(const t of options){
+ let b=make('button',t);b.setAttribute('aria-pressed',angles.has(t));
+ b.onclick=()=>{if(angles.has(t))angles.delete(t);else angles.add(t);cross(cards,local)};
+ $('angles').append(b)}
+ const filtered=pile.filter(c=>[...angles].every(t=>c.lenses.split(',').includes(t)));
+ text('cross-count',pile.length?filtered.length+' / '+pile.length+' 张卡'+(angles.size?'　'+[...angles].join(' × '):''):'给生效的日常原卡添加视角，就能在这里找到它。');
+ for(const c of filtered){
+ const a=make('article','');
+ a.append(make('small','#'+c.id+'　'+names[c.who]+'　'+(c.on_day||'')),make('blockquote',c.note),make('div',c.lenses.split(',').join('　·　')),make('small',c.origin));
+ $('cross-cards').append(a)}
+ if(!filtered.length&&pile.length)$('cross-cards').append(make('p','还没有同时标注这些视角的原卡。'))
+}
+if(!data.local)cross(d.lenses,false);
+let visible=null,sequence=0;
+async function api(p){
+ if(document.body.hasAttribute('aria-busy'))return;
+ document.body.setAttribute('aria-busy','true'); const turn=++sequence;
+ text('msg','');
+ try{
+ const r=await fetch('/owner',{method:'POST',headers:{'Content-Type':'application/json','X-Desk':token},body:JSON.stringify(p)});
+ let v=await r.json();if(turn!==sequence)return;if(!r.ok)throw Error(v.error||'请重新打开终端中的管理链接');
+ if(p.op==='ask'){
+ const packet=v.result.packet;visible=packet.block;
+ text('answer','本轮 '+packet.units+' 字节　'+packet.action+'\n'+(visible||'没有注入资料。'));
+ const t=v.result.answer;
+ if(v.result.near){
+ const draft=v.result.near, w=draft.words.join(' × ');
+ const b=make('button','试试这组说法');b.id='trial15';
+ $('answer').append(make('p','仅你可见 · 待核对 #'+draft.id+'　'+draft.note),
+ make('p',draft.reason+' · '+draft.evidence.map(x=>x.join(' × ')).join('，')+' → '+w+'。这两种说法指同一件事吗？'),b);
+ b.onclick=()=>{
+ const good=prompt('保留「'+w+'」，另写一句问同一件事的话。');if(!good)return;
+ const bad=prompt('也保留「'+w+'」，但改问具体角色或物品。如「我在店里看编辑怎么改稿？」。避免会被预先过滤的“同事”“邻居”。');if(!bad)return;
+ api({op:'try-near',q:p.q,draft,good,bad})}
+ }
+ if(v.result.draft){
+ let draft=v.result.draft, words=[...draft.scene,...draft.focus].join('、');
+ let btn=make('button','另出两题，试跑新词');btn.id='trial13';
+ $('answer').append(make('p','仅供你核对 · 卡 #'+draft.id+'　'+(draft.horizon==='once'?'那一次':'同类惯例')+'　建议补入 '+words),btn);
+ btn.onclick=()=>{
+ let good=prompt('换一种问法，保留所有新词。');if(!good)return;
+ let bad=prompt('给一句应留空的易混问法，至少含一个新词。');if(!bad)return;
+ api({op:'try-words',q:p.q,draft,good,bad})}
+ }
+ if(t.practice==='ready'&&!packet.limited){
+ let b=make('button','作答本组新题');b.onclick=()=>{
+ let r=t.references[0],a={op:'attempt',id:r.id,rev:r.rev,round:t.round};
+ for(const [key,label] of [['note','用自己的话复述'],['tags','新检索词'],['positive','一条正例'],['negative','一条反例'],['answers',t.questions.join('\n')+'\n按顺序答题，用 | 分隔']]){a[key]=prompt(label);if(!a[key])return}
+ api(a)};$('answer').append(make('br',''),b)}
+ }else{
+ visible=null;text('answer','');
+ if(['try-words','accept-words'].includes(p.op)){
+ let x=v.result;
+ text('msg',x.applied?'新词已确认，请重新试问。':x.passed?'试跑通过，已回滚。':'未通过，修改已撤销。');
+ text('answer','卡 #'+x.id+' · '+[...p.draft.scene,...p.draft.focus].join('、')+'\n'+[p.q,p.good,p.bad].map((q,i)=>q+' → '+({partial:'带回线索',miss:'留空',weak:'待核'}[x.states[i]]||x.states[i])).join('\n'));
+ if(x.passed&&!x.applied){
+ let btn=make('button','重新验证并确认补词');btn.id='apply13';
+ btn.onclick=()=>{if(confirm('确认将这些新词用于这张卡？'))api({...p,op:'accept-words'})};
+ $('answer').append(make('br',''),btn)}
+ }
+ if(['try-pair','accept-pair'].includes(p.op)){
+ const x=v.result;
+ text('msg',x.applied?'已保存词对。':x.passed?'试跑通过，已回滚。':'未通过，已撤销。');
+ text('answer','卡 #'+x.id+'　'+x.words.join(' × ')+'\n'+p.lines.map((q,i)=>q+' → '+({partial:'带回线索',miss:'留空',weak:'待核'}[x.states[i]]||x.states[i])).join('\n'));
+ if(x.passed&&!x.applied){
+ let b=make('button','复测并保存这对词');b.id='accept14';
+ b.onclick=()=>{if(confirm('确认给这张卡添加词对？'))api({...p,op:'accept-pair',words:x.words})};
+ $('answer').append(make('br',''),b)}
+ $('answer').scrollIntoView({block:'center'})
+ }
+ if(['try-near','accept-near'].includes(p.op)){
+ const x=v.result;
+ text('msg',x.applied?'已保存词对，请重新试问。':x.passed?'试跑通过，未保存。':'未通过，检查干扰句或换个说法。');
+ text('answer','#'+x.id+'　'+p.draft.note+'\n'+x.words.join(' × ')+'\n'+[p.q,p.good,p.bad].map((s,i)=>s+' → '+({partial:'带回线索',miss:'留空',weak:'待核'}[x.states[i]]||x.states[i])).join('\n'));
+ if(x.passed&&!x.applied){
+ const b=make('button','复测并仅为此卡保存');b.id='accept15';
+ b.onclick=()=>{if(confirm('这两句话说的是同一件事，干扰句应该留空？'))api({...p,op:'accept-near'})};
+ $('answer').append(make('br',''),b)}
+ }
+ if(p.op==='withdraw-pair')text('msg','这一对词已撤回。');
+ if(p.op==='attempt')text('msg',({retry:'答错了。重新取题再试。',pending:'新题通过，等待复测与核准。',exhausted:'题组已用完。'})[v.result.status]);
+ if(['rehearse','checked-release'].includes(p.op)){
+ const x=v.result,show10=r=>r.ids.length?'卡 '+r.ids.join('、'):({skip:'跳过',miss:'留空',weak:'暂缓',conflict:'冲突'}[r.state]||r.state);
+ text('msg',x.applied?'复测通过，已确认。':x.passed?'试跑通过，已经撤销试跑。仍待确认。':'复测没有通过，仍待确认。');
+ text('answer',['新问法','反例'].map((s,i)=>s+'　'+show10(x.before[i])+' → '+show10(x.after[i])).join('\n'))
+ }
+ if(p.op==='read-text')text('msg',v.result.pending.length+' 段待核，跳过 '+v.result.skipped+' 段。');
+ if(p.op==='history')text('answer',JSON.stringify(v.result,null,2));
+ if(p.op==='feedback')text('msg',p.ok?'已记下这次反馈。':v.result.parent?'已停用。请从原卡 #'+v.result.parent+' 重新练习。':'已暂停，可以改写语气。');
+ if(p.op==='assess')text('msg',v.result.passed?'新例句通过，仍需人工核准。':'测试未通过，请更换练习。');
+ }
+ text('status',(v.scope==='private'?'私人试用':'工作试用')+'　'+v.cards.length+' 张卡，待确认 '+v.cards.filter(c=>c.status==='pending').length+' 张');
+ let m=v.metrics.memory,u=v.metrics.host_usage;
+ text('meter','试问及计量轮次 '+m.turns+'，沿用 '+m.kept+'，超预算 '+m.limited+'。宿主回报 '+u.requests+' 次'+(u.requests?'，输入 '+u.inputs+'，输出 '+u.outputs+'，有缓存数据的 '+u.cache_reports+' 次，合计命中 '+(u.cached??'未知')+' token。':'，实际费用未知。'));
+ for(let a of list('#lane option'))a.disabled=v.scope==='work'&&['tone','archive','story'].includes(a.value);
+ $('who').disabled=v.scope==='work';
+ $('lensField').hidden=v.scope!=='private'||$('lane').value!=='daily';
+ $('lane').onchange=()=>{$('lensField').hidden=v.scope!=='private'||$('lane').value!=='daily'};
+ list('[data-tab=cross]')[0].hidden=v.scope!=='private';
+ cross(v.cards,true);
+ $('reader9').hidden=v.scope!=='private';
+ $('importer').hidden=v.scope!=='private';
+ $('queue').replaceChildren();
+ const states={active:'生效',pending:'待核',paused:'暂停',stale:'已失效'};
+ for(let c of v.cards.reverse()){
+ let card=make('article','');
+ card.append(make('small','#'+c.id+' · '+states[c.status]+' · v'+c.rev+' · '+(c.topic==='tone'?'工程语气':c.lane)+' / '+c.who+(c.parent?'　依附 #'+c.parent+' v'+c.parent_rev:'')),make('h2',c.note),make('p',c.tags+'　'+c.origin+(c.on_day?'　'+c.on_day:'')));
+ for(const x of v.outcomes.filter(x=>x.card===c.id).slice(0,3))card.append(make('p','实试 v'+x.rev+' · '+(x.outcome==='worked'?'有用':'需重试')+'　'+x.observation));
+ if(v.scope==='private'&&c.kind==='owner'&&['daily','context'].includes(c.lane)&&c.topic==='custom'&&!c.on_day&&!c.lenses&&['self','unknown'].includes(c.who)&&!c.parent&&c.status!=='stale'){
+ const cx=c.context,form=make('details','');form.className='scopeEdit';
+ if(cx)card.append(make('p',(cx.horizon==='once'?'仅此一次 · '+cx.happened:'同类情境下的惯例')+'　情境 '+cx.scene+'　话题 '+cx.focus+'　排除 '+cx.avoid));
+ for(const pair of cx?.pairs||[]){
+ const b=make('button','撤回 '+pair.words.join(' × '));b.className='drop14';
+ b.onclick=()=>{if(confirm('只撤回这对词？'))api({op:'withdraw-pair',id:c.id,rev:c.rev,pair_id:pair.id})};card.append(b)}
+ if(cx&&c.status==='active'){
+ const box=make('details','');box.className='teach14';
+ box.append(make('summary','用五句新问法教一对词'),make('p','请用原来都查不到的问句。前两句共用两段短语，对照各留一段。复测换语序，保留两段。'));
+ const inputs=['正例一','正例二','对照一','对照二','复测'].map((t,i)=>{
+ let label=make('label',t),field=make('input','');field.maxLength=96;field.autocomplete='off';field.placeholder=data.duet.sample[i];
+ label.append(field);box.append(label);return field});
+ const b=make('button','试跑五句');b.className='try14';
+ b.onclick=()=>api({op:'try-pair',id:c.id,rev:c.rev,lines:inputs.map(x=>x.value.trim())});
+ box.append(b);card.append(box)}
+ form.append(make('summary',cx?'调整触发条件':'限定适用范围'));
+ let mode=make('select','');mode.setAttribute('aria-label','适用范围');
+ mode.add(new Option('只记那一次','once'));mode.add(new Option('同类情境下的惯例','usual'));
+ mode.value=cx?.horizon||'once';mode.disabled=!!cx;form.append(mode);
+ let fields={};
+ for(let [name,label,hint] of [['happened','发生日期','YYYY-MM-DD'],['scene','什么情况','赶工|赶时间'],['focus','聊的事情','汇报|进展'],['avoid','排除词','行程|报价']]){
+ let l=make('label',label),f=make('input','');f.placeholder=hint;f.value=cx?.[name]||'';f.dataset.field=name;fields[name]=f;l.append(f);form.append(l)}
+ mode.onchange=()=>fields.happened.parentNode.hidden=mode.value==='usual';mode.onchange();
+ form.append(make('p','每组词用 | 分开。提交后退出普通检索，须重新确认。只限没有练习、别名或连线的独立卡。'));
+ let save=make('button','提交范围待核');save.dataset.op='scope-card';save.onclick=()=>{
+ let a={op:'scope-card',id:c.id,rev:c.rev,horizon:mode.value};for(let k in fields)a[k]=fields[k].value;
+ if(a.horizon==='usual')a.happened='';api(a)};
+ form.append(save);card.append(form)}
+ if(c.lenses)card.append(make('p','视角　'+c.lenses));
+ if(v.shelf[c.id]){
+ const f=v.shelf[c.id];card.append(make('p','有效至 '+f.expires+'　已练 '+f.attempt+' 组　不适用 '+(JSON.parse(f.exclusions).join('、')||'未标记')))}
+ if(v.shelf[c.id]?.pattern){
+ let det=make('details',''),pat=JSON.parse(v.shelf[c.id].pattern);
+ det.append(make('summary','查看跨场景使用条件'));
+ for(let [part,name] of [['roles','共同点'],['requires','还须确认']])
+ for(let [label,words] of Object.entries(pat[part]))det.append(make('p',name+' · '+label+'　'+words.join(' / ')));
+ det.append(make('p','另需排除　'+pat.reject.join(' / ')));card.append(det)}
+ if(v.marks[c.id])card.append(make('p','第 '+v.marks[c.id]+' 组通过'));
+ if(c.positive)card.append(make('p','正例　'+c.positive+'　反例　'+c.negative));
+ function add(op,t){
+ let b=make('button',t);b.dataset.op=op;b.onclick=()=>{
+ let a={op,id:c.id,rev:c.rev};
+ if(op==='worked'||op==='retry'){
+ a.op='feedback';a.ok=op==='worked';
+ a.observation=prompt(a.ok?'哪一次有效？仅记录观察。':'哪里不合适？提交后停用此项。可从原卡重新练习。');
+ if(!a.observation)return}
+ if(op==='refocus'){a.lenses=prompt('输入视角，以逗号分开。清空可取消标注。',c.lenses);if(a.lenses===null)return}
+ if(['correct','evolve','lesson'].includes(op)){
+ a.note=prompt(op==='lesson'?'用自己的话复述教材':'修改卡面',op==='lesson'?'':c.note);if(!a.note)return;
+ a.tags=prompt('检索词',op==='lesson'?'':c.tags);if(!a.tags)return}
+ if(['paraphrase','lesson','assess'].includes(op)){
+ a.positive=prompt(op==='paraphrase'?'至少两条正例，用 | 分开':'一条新的正例');if(!a.positive)return;
+ a.negative=prompt('一条新的反例');if(!a.negative)return}
+ if(op==='rehearse'||op==='checked-release'){
+ a.good=prompt('输入之前漏掉的新问法，不能照抄练习');if(!a.good)return;
+ a.bad=prompt('输入一句不该找回这张卡的反例');if(!a.bad)return;
+ if(op==='checked-release'&&!confirm('这组新题通过时，确认启用这组例句？'))return
+ }
+ if(op==='remove'&&!confirm('删除这张卡、历史版本及依附练习？'))return;
+ api(a)
+ };card.append(b)}
+ if(c.status==='pending'){
+ if(c.kind==='lesson')add('assess','测新例句');
+ if(c.kind==='paraphrase'){add('rehearse','仅试跑');add('checked-release','复测通过再启用')}
+ add('approve',c.kind==='paraphrase'?'直接人工确认':'确认')}
+ if(c.status==='active'){
+ add('pause','暂停');
+ if(v.scope==='private'&&(c.topic==='tone'||c.kind==='lesson'||c.kind==='paraphrase')){
+ add('worked','试过有用');add('retry','停用并记录原因')}
+ if(!c.parent&&c.lane!=='course'&&c.lane!=='context'){
+ if(c.lane!=='reading'){if(c.lane!=='event')add('evolve','我的想法变了');add('correct','原先记错了')}
+ if(v.scope==='private'&&c.topic!=='tone'&&c.kind!=='report'){
+ if(c.lane==='daily'){add('refocus','调整视角');add('paraphrase','换种说法')}
+ if(['study','reading'].includes(c.lane))add('lesson','提交复述')}
+ }}
+ if(c.status==='paused'){add('resume','恢复');if(c.topic==='tone')add('correct','改写语气')}
+ if(!c.parent)add('history','查看旧版本');
+ add('remove','删除');$('queue').append(card)
+ }
+ }catch(e){visible=null;text('answer','');text('msg',e.message||'连接失败')}finally{document.body.removeAttribute('aria-busy')}
+}
+if(data.local){
+ list('[data-tab=owner]')[0].hidden=false;tab('owner');
+ $('import9').onclick=async()=>{try{
+ const f=$('file9').files[0];
+ if(!f||f.size>30000||!f.name.toLowerCase().endsWith('.txt'))throw Error();
+ const note=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());
+ await api({op:'read-text',source:$('origin9').value,text:note})
+ }catch(e){text('msg','请核对文件格式、编码和大小')}};
+ $('enroll').onclick=async()=>{try{let f=$('file').files[0];if(!f||f.size>30000)throw Error('请选择 30 KB 以内的文件');let items=JSON.parse(await f.text());if(new TextEncoder().encode(JSON.stringify(items)).length>30000)throw Error('教材过大');await api({op:'enroll',items})}catch(e){text('msg','请检查教材文件与大小')}};
+ $('ask').onclick=()=>api({op:'ask',q:$('query').value,limit:+$('limit').value,visible});
+ $('forget').onclick=()=>{sequence++;visible=null;text('answer','')};
+ $('reload').onclick=()=>api({op:'list'});
+ $('submitCard').onclick=()=>{let p={op:'anchor'};for(let k of ['lane','who','origin','tags','note','date'])p[k]=$(k).value;
+ if(!$('lensField').hidden)p.lenses=$('lenses').value;
+ if(p.lane==='tone'){p.topic='tone';p.lane='daily'}
+ if(!p.origin.trim())return text('msg','请填写来源');api(p)};
+ api({op:'list'})
+}
+</script></html>

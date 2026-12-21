@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f3ea">
+<title>叠时 · 换句话说</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#163e37;--mute:#536a62;--rust:#9c4a2d;--rule:#c7cfc2;--paper:#f5f3ea;--white:#fffef9;--serif:'Songti SC','STSong','Noto Serif CJK SC',serif}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.65 system-ui,-apple-system,sans-serif}
+main{width:min(100%,660px);padding:22px clamp(15px,5vw,36px) 60px;margin:auto}
+header,.spread,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{font:600 16px var(--serif);border-bottom:1px solid var(--ink);padding-bottom:13px;letter-spacing:.13em}
+small,.stamp{font:12px/1.6 system-ui;color:var(--mute);letter-spacing:.05em}
+.stamp{color:var(--rust);font-weight:600}
+h1,h2,h3,p{margin:0}h1{font:500 clamp(35px,8.6vw,48px)/1.4 var(--serif);margin:19px 0 0;letter-spacing:.08em}
+h2{font:600 23px/1.5 var(--serif)}h3{font-size:15px}p{margin-top:7px}
+.lead{color:var(--mute);font-size:14px;margin:2px 0 18px}
+button,input,select{font:inherit;color:inherit;background:transparent;border:1px solid var(--rule);border-radius:8px;min-height:44px;padding:8px 11px;cursor:pointer;min-width:0}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ba6f48;outline-offset:3px}
+button:active{transform:translateY(1px)}.spread button,nav button{flex:1;padding:5px 0;font-size:14px}
+button[aria-pressed=true],.solid{background:var(--ink);color:var(--white);border-color:var(--ink)}
+select{width:100%;text-overflow:ellipsis;display:block;font-size:16px;background:var(--white)}
+select#pick{padding-left:0;background:transparent;border:0;border-bottom:1px solid var(--rule);border-radius:0;font-size:14px}
+.card{background:var(--white);border-radius:3px 18px 3px 3px;box-shadow:0 6px 0 -2px #dbdfd2,0 11px 0 -5px #cbd4c8;padding:19px;margin:12px 0 21px;position:relative;border:1px solid #dfe1d5}
+.motif{position:absolute;right:20px;top:17px;width:40px;height:24px}
+.motif:before,.motif:after{content:'';position:absolute;inset:0 13px 0 0;border-radius:50%;border:1px solid #a55031;transform:rotate(-25deg)}
+.motif:after{inset:0 0 0 13px;border-color:#1b6453}
+#question{font:600 clamp(21px,5.6vw,26px)/1.55 var(--serif);min-height:3.1em;margin:12px 0 14px;overflow-wrap:anywhere}
+.result{border-top:1px dashed var(--rule);margin-top:16px;padding-top:12px;min-height:134px}
+#reply{font:500 18px/1.65 var(--serif);margin:4px 0 6px}
+#reason{color:var(--mute);font-size:13px;line-height:1.55}
+.wrong{color:var(--rust)}
+nav button{font-size:14px;border:0;text-decoration:underline;text-underline-offset:5px}
+section{padding:21px 0;border-top:1px solid var(--rule);margin-top:14px}
+summary{cursor:pointer;min-height:44px;padding:11px 0;font-weight:600}
+details{margin-top:12px;border-top:1px solid var(--rule)}
+table{font-size:14px;font-variant-numeric:tabular-nums;width:100%;text-align:right;border-collapse:collapse}
+th,td{font-weight:400;border-bottom:1px solid var(--rule);padding:9px 0}
+th:first-child{text-align:left}thead{color:var(--mute)}tbody tr:nth-child(2){background:#e2ebe1}
+.controls{margin:16px 0}.controls input{background:#fff;font-size:16px;flex:1;cursor:text;width:100%}
+label{display:block;color:var(--mute);margin:12px 0 4px;font-size:14px}
+#trymsg{padding:12px;background:#e4ebdf;margin-top:12px;border-left:3px solid #657f64}
+#examples{font-size:14px;color:var(--mute)}#examples p{margin:10px 0}#examples b{color:var(--ink)}
+footer{color:var(--mute);font:13px/1.7 system-ui;border-top:1px solid var(--rule);padding-top:16px}
+@media(max-width:360px){.card{padding:15px}.spread button,nav button,table{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.result{animation:appear .24s ease-out}@keyframes appear{from{transform:translateY(4px);opacity:.2}}}
+</style>
+<main>
+<header>叠时 <small>私 人 记 忆 练 习　 /　05</small></header>
+<h1>换句话说</h1>
+<p class="lead">同样是「安排」，有时我想自己选，有时我想请你帮忙。</p>
+<div class="spread" id="shortcuts">
+<button data-go="0">被安排</button><button data-go="1">请你安排</button><button data-go="4">打字机</button><button data-go="11">两扇门</button>
+</div>
+<article class="card">
+<div class="stamp" id="counter"></div><i class="motif" aria-hidden="true"></i>
+<p id="question"></p>
+<div class="spread" id="stages">
+<button data-step="before">待确认</button><button data-step="got">确认后</button><button data-step="extra">补课后</button>
+</div>
+<div class="result" aria-live="polite">
+<h3 id="verdict"></h3>
+<p id="reply"></p><div id="reason"></div>
+</div>
+</article>
+<nav><button id="prev">上一题</button><button id="miss">去看漏题</button><button id="next">下一题</button></nav>
+<select id="pick" aria-label="跳到任一题"></select>
+<details><summary>看这道题用到的练习</summary><div id="examples"></div></details>
+<section>
+<span class="stamp">动手试一试　/　单卡练习</span>
+<h2>你会怎么问？</h2>
+<p class="lead">选一张卡，把你会说的短语写下来，看看它和哪条例句更像。</p>
+<label for="deck">原卡</label><select id="deck"></select>
+<p id="note"></p>
+<div class="controls">
+<label for="phrase">短语或问法</label>
+<input id="phrase" maxlength="80" autocomplete="off">
+<div id="trymsg" aria-live="polite"></div>
+<label for="teach">给这张卡补一个例子</label>
+<input id="teach" maxlength="56" placeholder="输入另一种说法" autocomplete="off">
+</div>
+<div class="spread"><button id="yes">应当想起</button><button id="no">不该想起</button><button id="reset">撤回补充</button></div>
+<p id="feedback" role="status"></p>
+<small>这块只比对一张卡的字词，保留最后一次补充。切卡或刷新即清空。完整检索另有日期、语境与冲突检查。</small>
+</section>
+<section>
+<h2>十五句话，三次试问</h2>
+<table><thead><tr><th>阶段</th><th>找对</th><th>多找</th><th>漏掉</th><th>正确留空</th></tr></thead><tbody id="stats"></tbody></table>
+<p class="lead">四张虚构卡，八题有目标，七题应留空。补课时已经看过错题，最后一行只检查订正。所有题目均为自编。</p>
+<details><summary>原卡改了，还会照旧找吗？</summary><p id="life"></p><p id="field"></p></details>
+</section>
+<footer>叠时　·　1.0 RC5<br>上方十五题回放来自本地程序。单卡练习在本页计算，全页离线，不连接聊天记录，也不写入记忆库。</footer>
+</main>
+<script>
+const data=__PRACTICE_JSON__, el=id=>document.getElementById(id);
+let index=0, step='got', addition=null;
+const buttons=selector=>Array.from(document.querySelectorAll(selector));
+function render(){
+ const r=data.rows[index],v=r[step],ok=v===r.want;
+ el('counter').textContent='试问　'+String(index+1).padStart(2,'0')+' / '+data.rows.length;
+ el('question').textContent=r.q;
+ el('pick').value=index;
+ buttons('[data-go]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.go===index));
+ buttons('[data-step]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.step===step));
+ el('verdict').textContent=ok?(v?'找对了　·　仅作线索':'这次该留空'):(v?'多找了一张':'漏掉了一张');
+ el('verdict').className=ok?'':'wrong';
+ el('reply').textContent=v?data.deck[v-1][0]:'没有带回记忆卡。';
+ let why='这句话没有足够线索指向原卡。';
+ if(step==='before')why='例句还在等确认，此时只能用原有检索。';
+ if(v&&ok)why='可以拿这段记录继续问。它没有证明你现在的想法。';
+ if(index===11)why=v?'提到排练厅就找来了边门的记录，答错了门。':'两扇门都被提到了，先问清楚是哪一扇。';
+ if(index===1)why='这是一次委托。过去想自己选，不能替今天做决定。';
+ if(index===2)why='多了一个「不」，旧偏好可能已经变了。';
+ if(!r.got&&r.want&&step==='got')why='第一组例句没覆盖这句话。点「补课后」看订正。';
+ if(step==='extra'&&r.extra!==r.got)why='看过错题后，补了一组相近的例句，才找回这张卡。';
+ el('reason').textContent=why;
+ const box=el('examples');box.replaceChildren();
+ function line(label,txt){let p=document.createElement('p'),b=document.createElement('b');b.textContent=label;p.append(b,document.createElement('br'),txt.split('|').join('　/　'));box.append(p)}
+ const k=r.want||[1,1,1,1,2,2,2,3,3,4,4,4,2,0,1][index];
+ if(k){let [note,t,p,n]=data.deck[k-1];line('对照卡 · '+t,note);line('应当想起',p);line('不该想起',n);
+ if(step==='extra')for(let [id,a,b] of data.extra)if(id===k){line('补充正例',a);line('补充反例',b)}
+ }else box.textContent='题库里没有关于薄荷的卡。';
+}
+function go(i){index=(i+data.rows.length)%data.rows.length;render()}
+data.rows.forEach((r,i)=>el('pick').add(new Option(String(i+1).padStart(2,'0')+'　'+r.q,i)));
+el('pick').onchange=e=>go(+e.target.value);
+el('prev').onclick=()=>go(index-1);el('next').onclick=()=>go(index+1);
+el('miss').onclick=()=>{step='got';go(index===12?14:12)};
+buttons('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
+buttons('[data-step]').forEach(b=>b.onclick=()=>{step=b.dataset.step;render()});
+for(const [title,record] of [['待确认',data.before],['确认后',data.after],['补课后',data.retest]]){
+ const row=el('stats').insertRow(),th=document.createElement('th');th.textContent=title;row.append(th);
+ for(let k of ['right','wrong','missed','passed'])row.insertCell().textContent=record[k]
+}
+el('life').textContent='拿第一题试了一遍。'+['暂停练习','恢复练习','更正原卡'].map((t,i)=>t+'后'+(data.lifecycle[i]?'找回了原卡':'没有返回卡片')).join('，')+'。';
+el('field').textContent='换回上一版的十八张卡，问「'+data.rows[4].q+'」。确认例句前没有结果，确认后找到了第 '+data.field[1]+' 张卡。';
+function clean(s){return (s.toLowerCase().match(/[一-鿿a-z0-9]/g)||[]).join('')}
+function grams(s){let set=new Set(),a=clean(s);for(let n of [2,3])for(let i=0;i+n<=a.length;i++)set.add(a.slice(i,i+n));return set}
+function score(s,t){let a=grams(s),b=grams(t),m=0;for(let u of a)if(b.has(u))m++;return m<3?0:Math.floor(3000*m/(2*Math.min(a.size,b.size)+Math.max(a.size,b.size)))}
+function phrases(n){let a=data.deck[+el('deck').value][n].split('|');if(addition&&addition.n===n)a.push(addition.s);return a}
+function test(){
+ let q=el('phrase').value;
+ let [p,n]=[2,3].map(i=>phrases(i).map(s=>[score(q,s),s]).sort((a,b)=>b[0]-a[0])[0]);
+ const result=p[0]<430?'先留空':p[0]-n[0]<165?'正反例接近，先问清楚':'可以带回原卡作线索';
+ const near=p[0]>=n[0]?p:n;
+ el('trymsg').textContent=clean(q).length<3?'请写至少三个有效字符。':result+'。'+(near[0]?'最像的'+(near===p?'正':'反')+'例是「'+near[1]+'」。':'没找到接近的例句。');
+}
+function reset(){addition=null;el('feedback').textContent='';el('teach').value='';test()}
+function select(){
+ let i=+el('deck').value;
+ el('note').textContent=data.deck[i][0];
+ el('phrase').value=[data.rows[14].q.slice(4),'按键把墨迹敲上白纸','画册翻开少了一块','舞房旁边那扇门'][i];
+ reset();
+}
+function teach(n){
+ let s=el('teach').value.trim();
+ if(clean(s).length<3||s.includes('|')||[2,3].some(i=>data.deck[+el('deck').value][i].split('|').some(a=>clean(a)===clean(s)))){
+ el('feedback').textContent='请填一个新短语，至少三个有效字符。';return}
+ addition={n,s};el('feedback').textContent='本页已补充'+(n===2?'正':'反')+'例「'+s+'」。';test()
+}
+data.deck.forEach((c,i)=>el('deck').add(new Option(c[1],i)));
+el('phrase').oninput=test;el('deck').onchange=select;
+el('yes').onclick=()=>teach(2);el('no').onclick=()=>teach(3);el('reset').onclick=reset;
+select();render();
+</script>
+</html>

@@ -1,0 +1,8 @@
+name: dieshi_trial
+version: 1.0.0-rc19
+description: "Optional local pilot. No binding, no hooks."
+hooks:
+  - pre_llm_call
+  - pre_tool_call
+  - post_api_request
+  - post_llm_call

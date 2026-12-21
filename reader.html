@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>叠时 · 在两句话之间</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#153e39;font:15px/1.65 system-ui,"PingFang SC",sans-serif}main{max-width:620px;margin:auto;padding:22px 19px 48px}header,.row{display:flex;align-items:center;justify-content:space-between}header{font:13px Georgia,serif;letter-spacing:2px;border-bottom:1px solid #29554c;padding-bottom:13px}h1,h2,.note{font-family:"Songti SC","Noto Serif CJK SC",serif;font-weight:500;line-height:1.55}h1{font-size:clamp(28px,7vw,39px);margin:21px 0 2px}h2{font-size:22px;margin:6px 0}p{margin:7px 0 16px}small,footer,summary{font-size:13px;color:#51665e}button{background:none;color:inherit;font:inherit;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}nav{display:flex;background:#e4e9e1;padding:4px;border-radius:8px}nav button{flex:1;border-radius:6px}nav [aria-pressed=true]{color:white;background:#23574f}.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}.card{padding:12px 13px 15px;border:1px solid #aebfb3;border-radius:11px;text-align:left;background:#fffef9;display:flex;flex-direction:column;justify-content:space-between;gap:9px;min-height:169px}.card span.row{width:100%;font-size:12px;color:#53716a}.card[aria-pressed=false]{background:transparent;border-style:dashed;color:#63756f}.card i{font:italic 17px Georgia;color:#975135}.note{font-size:16px;flex:1}.foot{font-size:12px;color:#88543b}.out{padding:16px 17px;background:#dfeae3;border-radius:10px;margin-top:8px}.out p{margin:4px 0}.out .row{border-bottom:1px solid #b9cec2;padding:6px 0;font-size:14px}.out b{font-weight:500}.out .ask{margin-top:13px}.reset{text-decoration:underline;text-underline-offset:4px;font-size:13px}details{margin-top:14px}footer{margin-top:18px;border-top:1px solid #bdc9c0;padding-top:12px}summary{cursor:pointer;min-height:42px;padding-top:9px}button:focus-visible{outline:3px solid #bf6038}em{font-style:normal;color:#854729} @media(max-width:350px){.note{font-size:15px}.card{padding:10px}main{padding:14px}}
+</style>
+<main><header><span>叠 时　/　03</span><span>DIĒSHÍ　·　RC3</span></header>
+<h1>在两句话之间</h1>
+<p>「你能从我说过的事里，梳理出我对爱与自由的看法吗？」</p>
+<nav><button id="word">按字面找</button><button id="expand">沿标签找</button></nav>
+<section id="out" class="out" aria-live="polite"></section>
+<div class="row"><small>点一张卡，暂时收起或放回。</small><button class="reset" id="reset">全部放回</button></div>
+<div class="cards" id="cards"></div>
+<details><summary>为什么会找到这些卡？</summary><p>四张卡都没写“爱”或“自由”。程序先识别问题，再找含有报平安、决定权、个人空间等标签的记录。第 4 张同时写了主动联系和另有约定，所以能提醒我们查看例外。</p><p>另有三张干扰卡，分别涉及自由落体、车载音乐、单独标了另有约定的车票颜色。它们没有进入这次对照。按字面找只查标签。</p></details>
+<footer>离线复演 · 全部为虚构样本。页面切换的是 RC3 在独立试用库实跑的结果。不会读写你的记忆，刷新即复位。页面问题为简写，实际输入见下方。<p id="actual"></p></footer>
+<noscript>请在支持 JavaScript 的浏览器里打开。</noscript>
+</main><script>
+const data=__STUDIO_JSON__;
+const el=id=>document.getElementById(id);
+let mask=15,expand=true;
+el('actual').textContent=data.question;
+const buttons=data.cards.map(([note,tags],i)=>{
+ const b=document.createElement('button');b.className='card';
+ b.innerHTML='<span class="row"><i>0'+(i+1)+'</i><span></span></span><span class="note"></span><span class="foot"></span>';
+ b.querySelector('.note').textContent=note;b.querySelector('.foot').textContent=tags.split('，').join(' · ');
+ b.onclick=()=>{mask^=1<<i;render()};el('cards').append(b);return b
+});
+function render(){
+ buttons.forEach((b,i)=>{const on=!!(mask&1<<i);b.setAttribute('aria-pressed',String(on));b.querySelector('.row span').textContent=on?'在用':'已收起'});
+ el('word').setAttribute('aria-pressed',String(!expand));el('expand').setAttribute('aria-pressed',String(expand));
+ const r=expand?data.cases[mask]:data.literal,refs=r.references||[];
+ let h='<small>找到 '+refs.length+' 条线索　/　虚构样本</small><h2>'+(!expand?'没有命中原词':!refs.length?'暂时没有材料':r.state==='partial'?'还缺一面的材料':'可以放在一起读')+'</h2>';
+ for(const g of r.groups||[])h+='<div class="row"><b>'+g.aspect+'</b><span>'+ (g.sources.map(n=>'0'+refs[n-1].id).join(' · ')||'未找到')+'</span></div>';
+ h+='<p class="ask">'+(r.follow_up?'<em>可以追问　</em>'+r.follow_up:expand?'放回一张卡，看看它能带来什么。':'试试「沿标签找」，看看还能想起什么。')+'</p>';
+ el('out').innerHTML=h;
+}
+el('word').onclick=()=>{expand=false;render()};el('expand').onclick=()=>{expand=true;render()};el('reset').onclick=()=>{mask=15;render()};render()
+</script></html>
