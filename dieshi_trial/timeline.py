@@ -1,5 +1,6 @@
 """Owner-dated events. Explicit lookup only, no guesses about missing days."""
 import re
+from . import followup
 from .logic import target,check,validate
 CLOCK=r'(?:[01]\d|2[0-3]):[0-5]\d'
 STAMP=re.compile('^('+CLOCK+r')\s+\S')
@@ -15,6 +16,7 @@ def lookup(db,q,ref):
     with db.tx() as con:
         rows=[dict(r) for r in con.execute("SELECT id,rev,note,tags,origin,who,on_day FROM cards WHERE lane='event' AND status='active' AND on_day=? ORDER BY substr(note,1,5),id",(dt,))
               if any(m['tag']==tag.strip() for tag in re.split('[，,、；;]',r['tags']))]
+        if followup.held(con, (r["id"] for r in rows)):return followup.hold()
     if not rows:return dict(state='miss',facts=[],event_day=dt)
     w=m['which']
     if w:

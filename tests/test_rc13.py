@@ -116,7 +116,7 @@ class Warm(unittest.TestCase):
         with patch.dict(os.environ,dict(DIESHI_TRIAL_HOME=str(self.db.home),DIESHI_TRIAL_SESSION=s,
                 DIESHI_TRIAL_WARM='1',DIESHI_TRIAL_BYTES=str(limit)),clear=True):
             register(Host())
-        return lambda q='继续吧':bool('闲时轻松一点' in str(hooks['pre_llm_call'](
+        return lambda q='陪我聊聊吧':bool('闲时轻松一点' in str(hooks['pre_llm_call'](
             user_message=q,session_id=s,platform='cli')))
 
     def busy(self,s='one'):

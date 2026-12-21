@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>叠时 · 随身册</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:750px;background:#f5f5ee;color:#193e37;font:16px/1.6 system-ui,sans-serif;padding:20px 16px 70px}
+header{border-radius:23px;position:relative;background:#154942;color:#f3f4df;padding:20px 23px;overflow:hidden}
+svg{position:absolute;bottom:0;right:0;width:56%;height:105px}
+small{font-size:12px;letter-spacing:2px;color:#d6e3c9}h1{margin:4px 0;font:600 29px serif;letter-spacing:3px}
+nav,form,.bar{display:flex;gap:7px;align-items:center}nav{margin:16px 0 10px;border-bottom:1px solid #d5ded4}
+nav button{flex:1;background:none;border-radius:0;padding:10px 0;color:#546d62}
+nav [aria-pressed=true]{border-bottom:3px solid #155448;font-weight:700}
+.bar{flex-wrap:wrap;margin-top:12px}button,input,textarea,select{font:inherit;font-size:16px;min-width:0;border-radius:11px;color:inherit;padding:9px 12px;border:0;min-height:43px}
+input,textarea,select{background:white;border:1px solid #ccd8cf;width:100%}input[type=checkbox]{width:20px;min-height:20px;accent-color:#165247;vertical-align:middle}button{background:#e4eee7;cursor:pointer;font-size:14px;flex-shrink:0}
+button:hover{box-shadow:inset 0 0 0 1px #549581}button:disabled{opacity:.45}button.on{background:#155448;color:white}
+button.red{background:#f9ede8;color:#973f36}article{background:#fffefa;border:1px solid #e2e5da;border-radius:17px;margin:12px 0;padding:16px;overflow-wrap:anywhere}
+p{margin:7px 0;white-space:pre-wrap}.meta,summary,label,#tip{color:#536d62;font-size:14px}summary{cursor:pointer;padding:9px 0}
+#tip{margin-top:12px}.warn,#notice{color:#994814;font-size:14px;white-space:pre-wrap}#notice:not(:empty){position:sticky;top:0;background:#fff2dc;padding:12px;border-radius:12px;z-index:1}
+strong{font-size:18px}.line{display:flex;justify-content:space-between;border-bottom:1px dotted #d8ded5;padding:9px 0;gap:10px}
+details{margin-top:8px}textarea{min-height:110px}details input{margin-bottom:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere}#tabs button{flex:1;padding:9px 4px}
+</style>
+<header><svg viewBox="0 0 200 105" preserveAspectRatio="none" aria-hidden="true">
+<circle cx="133" cy="30" r="14" fill="#f4cd8b"/><g fill="none" stroke="#8bb2a2">
+<path d="M0 95 Q54 35 116 69 T213 44 M0 102 Q60 40 115 75 T213 52 M0 109 Q60 47 115 81 T213 60"/>
+<path stroke="#e6c98d" d="M110 99 Q168 56 210 79 M110 104 Q168 61 210 84 M110 109 Q168 66 210 89"/>
+</g></svg><small>叠时　/　仅本机</small><h1>随身册</h1></header>
+<nav id="nav"></nav><div id="controls"></div><div id="notice" role="alert"></div>
+<div id="tip" aria-live="polite"></div><main></main>
+<script>
+'use strict';
+const key=location.hash.slice(1); history.replaceState(null,'','/');
+const $=s=>document.querySelector(s), content=$('main'), tip=$('#tip'), controls=$('#controls');
+const names={active:'生效中',pending:'待复核',paused:'已暂停',archived:'已归档',history:'旧版'};
+const natures={fact:'事实',emotion:'情绪',joke:'玩笑',hypothesis:'假设',promise:'约定',opinion:'看法'};
+let page='cards',status='active',q='',generation=0,busy=false;
+function el(tag,text='',cls=''){let e=document.createElement(tag);e.textContent=text;e.className=cls;return e}
+function btn(text,fn,cls=''){let b=el('button',text,cls);b.type='button';b.onclick=fn;return b}
+function warn(e){$('#notice').textContent=e.message}
+async function req(p){
+ if(!key)throw Error('请用终端里的完整链接重新打开。');
+ const res=await fetch('/owner',{method:'POST',headers:{'Content-Type':'application/json','X-Desk':key},body:JSON.stringify(p)});
+ if(res.status===403)throw Error('链接已失效，请从终端重新打开。');
+ let x=await res.json();if(!res.ok)throw Error(x.error||'暂时无法读取，请重试。');return x
+}
+async function save(p,message){
+ if(busy||!confirm(message))return;
+ busy=true;
+ try{await req(p);refresh()}catch(e){warn(e)}finally{busy=false}
+}
+function search(label){
+ let form=el('form'),input=el('input'),go=el('button','查询','on');
+ input.type='search';input.placeholder=label;input.setAttribute('aria-label',label);input.value=q;input.maxLength=page==='cards'?80:120;
+ form.append(input,go);form.onsubmit=e=>{e.preventDefault();q=input.value.trim();refresh()};controls.append(form)
+}
+function card(x,selected){
+ let a=el('article'),bar=el('div','','bar'),p={id:x.id,rev:x.rev};
+ a.append(el('div','#'+x.id+' · 第 '+x.rev+' 版　'+x.seen,'meta'),el('p',x.note||'内容已收起，恢复后需重新复核。'));
+ if(x.tags)a.append(el('div',x.tags+'　'+(natures[x.nature]||(x.nature?'性质待重标':'')),'meta'));
+ if(x.origin||x.who)a.append(el('div',[x.who,x.origin].filter(Boolean).join(' · '),'meta'));
+ function action(op,title,msg=title,cls=''){bar.append(btn(title,()=>save({...p,op},msg+' #'+x.id+'？'),cls))}
+ if(status==='pending'){
+   let r=x.review;
+   if(r.batch){
+     let l=el('label',' 加入本页复核'),c=el('input');c.type='checkbox';c.onchange=()=>c.checked?selected.set(x.id,r):selected.delete(x.id);
+     l.prepend(c);a.append(l)
+   }else a.append(el('p',[...r.flags,r.on_day,...r.compare.map(i=>'#'+i)].filter(Boolean).join(' · '),'warn'));
+   action('approve','单条批准','已核对正文、日期和冲突，批准','on')
+ }
+ if(status==='paused')action('resume','恢复生效');
+ if(status==='archived')action('restore','恢复到待复核');
+ if(status==='active'){action('pause','暂停');action('archive','归档','将独立卡收起，退出召回')}
+ if(status!=='archived')bar.append(btn('看沿革',async()=>{
+  try{let r=await req({op:'timeline',id:x.id});historyBox.replaceChildren();
+   for(let y of r.items)historyBox.append(el('p','#'+y.id+' · v'+y.rev+' '+names[y.status]+'　'+y.note,'meta'));
+   for(let edge of r.edges)historyBox.append(el('div','#'+edge.join(' → #'),'meta'))
+  }catch(e){warn(e)}
+ }));
+ let historyBox=el('div');a.append(bar,historyBox);
+ let d=el('details');d.append(el('summary','管理这条记录'));
+ if(['active','pending'].includes(status)){
+   let body=el('textarea'),tags=el('input');body.value=x.note;tags.value=x.tags;
+   d.append(el('label','正文'),body,el('label','标签'),tags,btn('保存修订',()=>save({...p,op:'edit',note:body.value,tags:tags.value},status==='active'?'修订后立即生效，旧版保留，需重核原有关联。':'修订后仍待批准。')))
+ }
+ if(status==='active'){
+   let s=el('select');s.setAttribute('aria-label','记录性质');s.add(new Option('选择性质',''));
+   for(let [v,t] of Object.entries(natures))s.add(new Option(t,v));s.value=natures[x.nature]?x.nature:'';
+   d.append(el('p','记录性质','meta'),s,btn('保存性质',()=>{if(s.value)save({...p,op:'annotate',nature:s.value},'确认标为'+natures[s.value]+'？')}));
+   let days=el('input');days.type='number';days.value=x.days||0;
+   d.append(el('p','闲置归档天数 · 30 至 3650，填 0 关闭。需宿主执行维护。','meta'),days,btn('保存期限',()=>{if(days.value)save({...p,op:'watch',days:Number(days.value)},'更新独立卡的归档设置？')}))
+ }
+ d.append(btn('删除',()=>{let value=prompt('将移除本卡和关联子卡，无法在此撤销。请输入编号 '+x.id);if(value!==null)save({...p,op:'remove',confirm:value},'最后确认删除 #'+x.id+'？')},'red'));a.append(d);return a
+}
+function stats(r){
+ let a=el('article'),h=r.host_usage,m=r.memory;
+ for(let [t,v] of [['记忆计量轮次',m.turns],['实际新增字符',m.added_chars],['预算受限',m.limited],['宿主回执',h.requests],['输入 token',h.inputs],['输出 token',h.outputs],['缓存回报次数',h.cache_reports],['已回报样本的缓存率',r.cache_fraction===null?null:(r.cache_fraction*100).toFixed(1)+'%']]){
+ let row=el('div',t,'line');row.append(el('strong',v??'—'));a.append(row)}
+ content.append(a)
+}
+async function refresh(){
+ let epoch=++generation;$('#notice').textContent='';controls.replaceChildren();content.replaceChildren();$('#nav').replaceChildren();
+ for(let [v,t] of Object.entries({cards:'日常卡',journal:'共享手记',explain:'查召回',metrics:'用量'})){
+ let b=btn(t,()=>{page=v;q='';refresh()});b.setAttribute('aria-pressed',page===v);$('#nav').append(b)}
+ if(page==='cards'){
+ let tabs=el('div','','bar');tabs.id='tabs';
+ for(let v of ['active','pending','paused','archived'])tabs.append(btn(names[v],()=>{status=v;q='';refresh()},status===v?'on':''));
+ if(status!=='archived')search('搜正文或标签');controls.append(tabs)
+ }
+ if(page==='explain')search('输入想核对的问法');
+ tip.textContent='读取中…';
+ if(page==='explain'&&!q){tip.textContent='查看这次查询的判定与命中路径，不写入记忆。';return}
+ let cursor=0;
+ async function load(){
+ let r=await req({op:page,status,q,cursor});if(epoch!==generation)return;
+ content.replaceChildren();
+ if(page==='metrics'){tip.textContent='缺少回执的用量留空。不能据此推断节省金额。';stats(r);return}
+ if(page==='explain'){tip.textContent='只读诊断 · 不代表宿主实际采用';content.append(el('article',r.state+' · '+r.action),el('pre',JSON.stringify(r,null,2)));return}
+ if(page==='journal'){tip.textContent='仅列明确共享的当前版本，最多 50 条。个人看法仅供参考。';
+ for(let x of r.items){let a=el('article');a.append(el('div',x.topic+' · v'+x.rev+' · '+x.stage,'meta'),el('p',x.note));content.append(a)}}
+ else{
+ let selected=new Map();
+ tip.textContent='日常自定义主卡 · 本页 '+r.items.length+' 条';
+ if(status==='pending'&&r.items.length)content.append(btn('批准勾选项',()=>{if(selected.size)save({op:'batch',selected:[...selected.values()]},'逐条核对无误，批准 #'+[...selected.keys()].join('、#')+'？');else warn(Error('请先逐条勾选。'))},'on'));
+ for(let x of r.items)content.append(card(x,selected));
+ if(cursor)content.append(btn('回到首页',refresh));
+ if(r.more)content.append(btn('下一页',()=>{cursor=r.items.at(-1).id;load().catch(warn);scrollTo(0,0)}))
+ }
+ if(!r.items.length)content.append(el('article',q?'没有匹配的记录。':'这里还没有记录。','meta'))
+ }
+ try{await load()}catch(e){if(epoch===generation){tip.textContent='';warn(e)}}
+}
+document.addEventListener('visibilitychange',()=>{
+ if(page==='journal'){
+   if(document.hidden){generation++;content.replaceChildren()}
+   else refresh()
+ }
+});
+refresh();
+</script></html>

@@ -37,3 +37,38 @@ def votes(encode,text,sets):
         return {k:c for k,c in found.items() if k not in deny}
     except Exception:
         return {}
+
+
+class LocalVectors:
+    """Small, trusted in-memory word vectors. No file loader or inference service."""
+    def __init__(self, words):
+        import re
+        from .logic import validate, blocked
+        check(type(words) is dict and 2 <= len(words) <= 4096)
+        data = {}
+        for token, values in words.items():
+            word = validate(token,32).lower()
+            check(re.fullmatch('[一-鿿a-z0-9]{2,32}',word) and not blocked(word) and word not in data)
+            check(type(values) in (list,tuple) and 2 <= len(values) <= 512
+                  and all(type(x) in (int,float) and abs(x)<=1e12 for x in values))
+            data[word] = vector(values)
+        check(len({len(v) for v in data.values()}) == 1)
+        self._data = data
+        self._pattern = re.compile('|'.join(sorted(data,key=lambda s:(-len(s),s))))
+
+    @classmethod
+    def from_groups(cls, groups):
+        """Make a sparse concept basis locally, without downloaded model weights."""
+        from .concepts import Concepts
+        vocab=Concepts(groups)
+        n=len(vocab.groups)
+        check(n>=2)
+        return cls({word:[int(i==index) for i in range(n)]
+                    for word,index in vocab.terms.items()})
+
+    def __call__(self,texts):
+        # A missing negative is unsafe, so reject the entire batch on OOV.
+        for text in texts:
+            keys = set(self._pattern.findall(text.lower()))
+            check(len(keys)>=2, '词向量覆盖不足')
+            yield tuple(map(sum,zip(*(self._data[k] for k in sorted(keys)))))

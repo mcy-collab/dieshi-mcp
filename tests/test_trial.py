@@ -135,10 +135,10 @@ class Trial(unittest.TestCase):
         for i in [1,2,3,4,4]:start(session_id='abc',task_id='task',turn_id='turn',tool_name='patch',tool_call_id=str(i))
         self.assertIsNone(ask('继续吧'))
         start(session_id='abc',task_id='task',turn_id='turn',tool_name='patch',tool_call_id='5')
-        self.assertIn('tone',str(ask('继续吧')))
+        self.assertIn('tone',str(ask('陪我聊聊吧')))
         self.assertIsNone(ask('正式汇报'))
         self.assertIsNone(ask('别翻了'))
-        with patch('dieshi_trial.store.time.time',return_value=time.time()+901):self.assertIsNone(ask('继续吧'))
+        with patch('dieshi_trial.store.time.time',return_value=time.time()+901):self.assertIsNone(ask('陪我聊聊吧'))
         with patch.object(Store,'recall',side_effect=sqlite3.OperationalError()),self.assertLogs('dieshi_trial',level='WARNING'):
             self.assertIsNone(ask('那首歌'))
     def test_rpc(self):

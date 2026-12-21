@@ -49,11 +49,11 @@ class Host(unittest.TestCase):
         self.db.manage('approve',k,1)
         start=self.bot.engineering_event
         for n in range(5):start(session_id='one',platform='other',event_id=str(n))
-        self.assertFalse(self.bot.turn('继续吧')['block'])
+        self.assertFalse(self.bot.turn('陪我聊聊吧')['block'])
         for n in range(5):start(**self.bot.binding,event_id=str(n))
         self.assertFalse(self.bot.turn('正式汇报')['block'])
-        self.assertIn('亲亲',self.bot.turn('继续吧')['block'])
-        self.assertFalse(self.bot.turn('继续吧')['block'])
+        self.assertIn('亲亲',self.bot.turn('陪我聊聊吧')['block'])
+        self.assertFalse(self.bot.turn('陪我聊聊吧')['block'])
     def test_budget(self):
         b=Companion(self.db,'small','cli',student=classroom.student,limit=10)
         self.assertFalse(b.turn(Q)['block'])

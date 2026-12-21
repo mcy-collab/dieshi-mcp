@@ -4,8 +4,8 @@ from pathlib import Path
 from contextlib import contextmanager
 from .transition import threshold
 from .evidence import qualify
-from . import situations,reading,postings,phrases,adaptive,timeline,lenses as facets,courses
-from .weave import plan,weave
+from . import followup,situations,reading,postings,phrases,adaptive,timeline,lenses as facets,courses
+from .weave import plan,weave,relationship_axes
 from .trails import request,explore
 from .logic import (check,day,tags,tag_keys,identifier_query,validate,norm,hits,datetime,BJ,SECRET,blocked,
                     candidate,classify,BROAD,TOPICS,target,delta,re)
@@ -33,6 +33,32 @@ CREATE TABLE log(seq INTEGER PRIMARY KEY AUTOINCREMENT,ts INTEGER,verb TEXT,card
 CREATE TRIGGER no_modify BEFORE UPDATE ON log BEGIN SELECT RAISE(ABORT,'immutable'); END;
 CREATE TRIGGER no_remove BEFORE DELETE ON log BEGIN SELECT RAISE(ABORT,'immutable'); END;
 """
+_STANCE = re.compile(
+    r'(?P<neg>(?:不再|并非|没有?|不|未)(?:那么|这么|太|很|再|是|怎么)*)?'
+    r'(?P<verb>讨厌|反感|喜欢|喜爱|偏爱|爱吃|想要|害怕)')
+
+
+def preference_conflict(q, result):
+    """Check matching attitude verbs, without turning a tag into a belief."""
+    rows = result.get('facts') or result.get('references')
+    if not rows or adaptive.preference(q):
+        return False
+    if re.search(r'改观了|改变了看法|看法变了',q) and any(_STANCE.search(row['note']) for row in rows):
+        return True
+    def positions(sentence):
+        # A question about a prior belief does not assert its opposite.
+        text = re.sub(r'以前是不是|是不是|是否|有没有', '', sentence)
+        for m in _STANCE.finditer(text):
+            v = m['verb']
+            family = 'preference' if v in ('喜欢','喜爱','偏爱','反感','讨厌') else v
+            part = re.split(r'[，,。！？?!；;]|但是|但|却|也|而且|同时|不过',text[m.end():],maxsplit=1)[0]
+            obj = re.sub(r'^(?:上了|上|了)|[吗呢吧啊了呀]+$', '', norm(part))
+            yield family, (v not in ('反感','讨厌')) != bool(m['neg']), obj
+    prior = {item for row in rows for item in positions(row['note'])}
+    return any(a == b and x != y and (left in right or right in left)
+               for a,x,left in positions(q) for b,y,right in prior)
+
+
 def today():
     return datetime.now(BJ).date().isoformat()
 
@@ -68,6 +94,18 @@ class Store:
     indexed=True
     combine=True
     encoder=None
+    external=None
+    concepts=None
+
+    def bind_concepts(self,groups):
+        from .concepts import Concepts
+        check(self.scope=='private')
+        self.concepts=Concepts(groups) if groups is not None else None
+
+    def annotate(self,card,rev,nature,*,after=None,relation=None):
+        from .context import annotate
+        annotate(self,card,rev,nature,after=after,relation=relation)
+
     def bind_local(self,encode):
         check(self.scope=='private' and (encode is None or callable(encode)))
         self.encoder=encode
@@ -196,6 +234,7 @@ class Store:
 
     def _manage(self,db,op,k,rev,note=None,tag=None):
         c=self.get(db,k,rev)
+        check(c['status']!='archived' or op=='remove','请在归档区恢复或删除')
         courses.guard(db,c,op)
         situations.change(db,c,op)
         if op=='approve':
@@ -219,6 +258,11 @@ class Store:
                 db.execute('INSERT INTO versions VALUES(?,?,?,?,?)',(k,rev,c['note'],c['tags'],int(time.time())))
             db.execute("UPDATE cards SET note=?,tags=?,lenses='',kind='owner',topic=CASE WHEN topic='tone' THEN topic WHEN tags<>? THEN 'custom' ELSE topic END,rev=rev+1 WHERE id=?",(validate(note),tags(tag or c['tags']),tags(tag or c['tags']),k))
         elif op=='remove':
+            from .context import enabled
+            if enabled(db):
+                # Removing a resolution must not revive a superseded story.
+                db.execute("""INSERT OR REPLACE INTO card_context(card,rev,nature)
+                            SELECT src,0,'opinion' FROM context_edges WHERE dest=?""",(k,))
             db.execute('DELETE FROM feedback WHERE card=? OR card IN (SELECT id FROM cards WHERE parent=?)',(k,k))
             db.execute('DELETE FROM versions WHERE card=?',(k,))
             db.execute('DELETE FROM assessed WHERE card=? OR card IN (SELECT id FROM cards WHERE parent=?)',(k,k))
@@ -234,6 +278,7 @@ class Store:
             self.audit(db,'remove-dependent' if op=='remove' else 'invalidate',child,r+1)
         db.execute('DELETE FROM aliases WHERE card=?',(k,))
         if op in ('correct','evolve','remove'):
+            if op!='remove':followup.suspend(db,k)
             db.execute('DELETE FROM separate WHERE a=? OR b=?',(k,k))
             db.execute('DELETE FROM links WHERE src=? OR dest=?',(k,k))
         self.audit(db,op,k,rev+1)
@@ -287,12 +332,18 @@ class Store:
 
     def link(self,k,rev,dest,dest_rev):
         with self.tx(True) as db:
-            check(k!=dest)
-            for i,r in [(k,rev),(dest,dest_rev)]:
-                c=self.get(db,i,r)
-                check(c['lane']!='context' and c['status']=='active' and c['topic']!='tone' and c['kind']!='paraphrase')
-            db.execute('INSERT OR IGNORE INTO links VALUES(?,?)',(k,dest))
-            self.audit(db,'link-to-'+str(dest),k,rev)
+            self._link(db,k,rev,dest,dest_rev)
+            if followup.exists(db):
+                db.execute("DELETE FROM link_review WHERE src=? AND dest=?",(k,dest))
+
+    def _link(self,db,k,rev,dest,dest_rev):
+        check(k!=dest)
+        for i,r in [(k,rev),(dest,dest_rev)]:
+            c=self.get(db,i,r)
+            check(c['lane']!='context' and c['status']=='active' and c['topic']!='tone' and c['kind']!='paraphrase')
+        db.execute('INSERT OR IGNORE INTO links VALUES(?,?)',(k,dest))
+        self.audit(db,'link-to-'+str(dest),k,rev)
+
 
     def separate(self,k,rev,dest,dest_rev,undo=False):
         """Operator-only negative feedback on inferred bridges, in either direction."""
@@ -333,8 +384,50 @@ class Store:
             db.execute('DELETE FROM receipts WHERE ts<?',(now-900,))
             db.execute('INSERT OR IGNORE INTO receipts VALUES(?,?,?)',(session,ref,now))
 
-    def recall(self,q,ref=None,session='',warm=False,literal=False,mode='full',*,_lesson=None,_interaction='auto'):
-        value=self._query(q,ref,session,warm,literal,mode,_lesson=_lesson,_interaction=_interaction)
+    def recall(self,q,ref=None,session='',warm=False,literal=False,mode='full',*,_lesson=None,_interaction='auto',_review=False):
+        from .governance import finalize
+        if _review:
+            from .review import route
+            if (_review is not True or type(q) is not str or len(q) > 160
+                    or self.scope != 'private' or literal or mode != 'full' or ref is not None
+                    or route(q) is not True):
+                return dict(state='skip',facts=[])
+        # All owner writes to facts, aliases and references advance this clock.
+        # Never keep a DB transaction open across host code.
+        epoch = None
+        source = self.external
+        encoder = self.encoder
+        if source is not None or encoder is not None:
+            with self.tx() as c:
+                epoch = c.execute('SELECT max(seq) FROM log').fetchone()[0]
+        value=self._recall(q,ref,session,warm,literal,mode,_lesson=_lesson,_interaction=_interaction,_review=_review)
+        if (self.concepts is not None and not literal and mode=="full" and ref is None
+                and value['state']=='miss' and not value.get('decision') and not value.get('tone')
+                and not value.get('intent') and not value.get('calculation')):
+            value=self.concepts.lookup(self,q) or value
+            if preference_conflict(q,value):
+                value=dict(state='weak',decision='abstain',facts=[],hint='请核对当前偏好。')
+        result=finalize(self,q,value,external=not _review and not literal and mode=="full" and ref is None)
+        if result.get('route') == 'external' or (encoder is not None and (
+                result.get('facts') or result.get('references'))):
+            with self.tx() as c:
+                if ((source is None and result.get('route')=='external') or
+                        self.external is not source or self.encoder is not encoder or
+                        c.execute('SELECT max(seq) FROM log').fetchone()[0] != epoch or
+                        c.execute('SELECT 1 FROM aliases WHERE phrase=? AND permit=0',(norm(q),)).fetchone()):
+                    result = dict(state='skip',facts=[])
+        from .context import qualify as contextualize
+        result=contextualize(self,result)
+        if _lesson is not None and result is not value:
+            _lesson.clear()
+        return result
+
+    def _recall(self,q,ref=None,session='',warm=False,literal=False,mode='full',*,_lesson=None,_interaction='auto',_review=False):
+        value=self._query(q,ref,session,warm,literal,mode,_lesson=_lesson,_interaction=_interaction,_review=_review)
+        # Teaching queries can explicitly require a negative condition.
+        if (not q.startswith(('查资料：','查作品：','查事件：','查文档：','找方法：','查书架：','练习题：'))
+                and preference_conflict(q, value)):
+            return dict(state='weak',facts=[],decision='abstain',hint='偏好可能有变化，请核对当前说法。')
         # Exact denials, conflict, numeric, date or event questions never
         # fall through into the collection of teaching material.
         if (value['state']=='miss' and mode!='classic' and not literal and
@@ -357,13 +450,17 @@ class Store:
                     if excerpt['state']!='miss':return excerpt
         return value
 
-    def _query(self,q,ref=None,session='',warm=False,literal=False,mode='full',*,_lesson=None,_interaction='auto'):
+    def _query(self,q,ref=None,session='',warm=False,literal=False,mode='full',*,_lesson=None,_interaction='auto',_review=False):
         check(type(q) is str and 0<len(q.strip())<=1200)
         ref=today() if ref is None else ref
         day(ref)
         check(mode in ('full','lexical','classic'))
         extended=self.scope=='private' and not literal and mode!='classic'
         special=extended and adaptive.preference(q)
+        from .logic import misplaced
+        if self.scope=='private' and misplaced(q) and not q.startswith(
+                ('查文档：','查资料：','查作品：','练习题：','查书架：','找方法：')):
+            return dict(state='skip',facts=[])
         if adaptive.denied(q):return dict(state='skip',facts=[])
         if re.search('不希望.{0,6}(?:记|查|存|翻|提|说)|别.{0,4}(?:检索|调用记忆)|勿查|无需查|不准查|不查记忆|关闭记忆',q):return dict(state='skip',facts=[])
         if blocked(q) and not special:return dict(state='skip',facts=[])
@@ -390,21 +487,38 @@ class Store:
         if calc:out['calculation']=calc
         with self.tx() as db:
             alias=db.execute('SELECT * FROM aliases WHERE phrase=?',(norm(q),)).fetchone()
+            if _review and alias and not alias['permit']:
+                return dict(state='skip',facts=[])
             identifier=''
             if lane=='daily' and not literal and mode=='full' and not alias:
                 identifier=identifier_query(q)
             lookup=identifier or q
+            incomplete=followup.waiting(db)
             separated={(a,b) for a,b in db.execute('SELECT a,b FROM separate')}
-            fast=(self.indexed and lane=='daily' and len(q)<=120 and not alias
-                  and not self.encoder and not plan(q,self.scope) and not request(q,self.scope)
+            trail=request(q,self.scope) if not literal else None
+            axes = relationship_axes() if _review else plan(q,self.scope)
+            fast=(self.indexed and lane=='daily' and len(q)<=256 and not alias
+                  and not self.encoder and not axes and (not trail or postings.trail_ready(db))
                   and not db.execute("SELECT 1 FROM dirty LIMIT 1").fetchone())
             if fast:
-                rows,links=postings.shortlist(db,lookup,event_date,warm,graph=True)
-            else:
+                try:
+                    rows,links=postings.shortlist(db,lookup,event_date,warm,graph=True,trail=trail)
+                except postings.TooBroad:
+                    # A complete identifier can share a prefix with thousands of
+                    # rows. Never choose a subset or ignore rare bridge edges.
+                    if not trail or not re.fullmatch(r'[一-鿿]{0,12}[a-z]+[0-9]{3,18}(?:的事)?[。?？]?',trail):
+                        return dict(out,state='partial',decision='abstain',references=[],truncated=True,
+                                    hint='回顾线索过多，请补充限定词或日期。')
+                    fast=False
+            if (_review and self.indexed and not alias and not identifier
+                    and not db.execute("SELECT 1 FROM dirty LIMIT 1").fetchone()):
+                # This path returns through weave before any link expansion.
+                rows, links = postings.review_rows(db, axes, event_date), []
+            elif not fast:
                 links=list(db.execute('SELECT src,dest FROM links ORDER BY src,dest'))
                 rows={r['id']:dict(r) for r in db.execute("""SELECT * FROM cards WHERE status='active' AND lane=? AND (on_day='' OR on_day=?)""",(lane,event_date))}
             context=None
-            if extended and mode=='full' and lane=='daily' and not alias and not calc and not plan(q,self.scope):
+            if extended and mode=='full' and lane=='daily' and not alias and not calc and not axes:
                 context=situations.lookup(db,q,ref,event_date,self.indexed)
             busy=False
             minimum=threshold(q,_interaction) if warm and session and self.scope=='private' else None
@@ -444,6 +558,7 @@ class Store:
                 chosen=[k for k,c in pool.items() if spans.intersection(terms(c['note']))]
             if not chosen:return out
             chosen=list(dict.fromkeys(i for k in chosen for i in (pool[k]['parent'],k) if i))
+            if incomplete.intersection(chosen):return followup.hold()
             if len(chosen)>5:return dict(state='weak',decision='abstain',facts=[],hint='请缩小范围')
             refs=[]
             for k in chosen:
@@ -459,8 +574,9 @@ class Store:
             if chosen:return dict(state='weak',decision='abstain',facts=[],hint='情境和普通记录同时命中，请限定查询范围。')
             return context
         if not literal and via!="alias":
-            axes=plan(q,self.scope)
             def sourced(res):
+                if followup.unresolved(res.get('references', ()), pool, incomplete):
+                    return followup.hold()
                 if self.scope=='private':
                     for r in res.get('references',[]):
                         c=pool[r['id']]
@@ -491,7 +607,7 @@ class Store:
                         if extra:return sourced(extra)
                     extra=adaptive.infer(q,rows,pool,out.copy(),model=mode=='full',combine=self.combine,encoder=self.encoder if mode=='full' else None)
                     if extra:return sourced(extra)
-                if subject:return original
+                if subject:return sourced(original)
                 if special and not chosen:return out
         if not chosen and not literal:
             topic=classify(q)
@@ -515,7 +631,13 @@ class Store:
             for _ in range(2):
                 previous=set(chosen)
                 for a,b in links:
-                    if a in previous and b in pool and b not in chosen and len(chosen)<5 and not conflict(chosen+[b]):chosen.append(b)
+                    if a not in previous or b not in pool or b in chosen:
+                        continue
+                    if conflict(chosen+[b]):
+                        return dict(state='conflict',facts=[],hint='关联记录有冲突，请核对后再答。')
+                    if len(chosen)<5:chosen.append(b)
+        if incomplete.intersection(chosen):
+            return followup.hold()
         for k in chosen[:5]:
             c=pool[k]
             fact=dict(note=c['note'],kind=c['kind'],on_day=c['on_day'])

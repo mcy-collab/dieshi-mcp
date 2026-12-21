@@ -5,7 +5,7 @@ from . import _asset
 from .logic import check
 from .budget import deliver,totals,meter
 from .bench import bench
-from . import nearby,paired,tutor,situations,context_demo,scenes,rehearsal,reading,courses,classroom,crosswalk
+from . import followup,nearby,paired,tutor,situations,context_demo,scenes,rehearsal,reading,courses,classroom,crosswalk
 
 def act(db,p):
     check(type(p) is dict)
@@ -41,7 +41,9 @@ def act(db,p):
     elif op!='list':
         k,rev=p['id'],p['rev']
         check(type(k) is type(rev) is int and 0<k<2**62 and 0<rev<2**62)
-        if op=='scope-card':
+        if op in ('keep-link','drop-link'):
+            result=followup.resolve(db,k,rev,p['dest'],p['dest_rev'],op=='keep-link')
+        elif op=='scope-card':
             result=situations.bind(db,k,rev,p['horizon'],p['scene'],p['focus'],p['avoid'],p['happened'])
         elif op=='feedback':result=db.feedback(k,rev,p['ok'],p['observation'])
         elif op=='refocus':result=db.refocus(k,rev,p['lenses'])
@@ -59,15 +61,23 @@ def act(db,p):
     with db.tx() as c:
         summary={x['card']:dict(x) for x in c.execute('SELECT card,expires,attempt,exclusions,body AS pattern FROM shelf LEFT JOIN patterns ON source=card')}
         marks={x['card']:x['round_no'] for x in c.execute('SELECT card,round_no FROM marks')}
-    return dict(result=result,shelf=summary,marks=marks,cards=db.cards(),outcomes=db.outcomes(),metrics=totals(db),scope=db.scope)
+    review = followup.review_queue(db)
+    return dict(result=result, repairs=review['ready'], paused_links=review['paused'],
+                shelf=summary, marks=marks, cards=db.cards(), outcomes=db.outcomes(),
+                metrics=totals(db), scope=db.scope)
 
 def page(data):
     raw=json.dumps(dict(data,near15=nearby.demo(),duet=paired.demo(),gap13=tutor.demo(),context12=context_demo.demo(),scenes=scenes.demo(),retry10=rehearsal.demo(),dialog=reading.preview(),journeys=data.get('journeys') or crosswalk.run(),lesson=data.get('lesson') or classroom.demo()),ensure_ascii=True).replace('<',r'\u003c')
     return _asset('desk.html').decode().replace('__DATA__',raw)
 
-def server(db):
+def server(db,*,pocket=False):
+    handler=act
+    if pocket:
+        from .pocket import dispatch
+        check(db.scope=='private' and db.owner=='offline-pilot')
+        handler=dispatch
     nonce=secrets.token_urlsafe(32)
-    html=page({'local':True,'demo':bench()}).encode()
+    html=_asset('pocket.html') if pocket else page({'local':True,'demo':bench()}).encode()
     class Owner(BaseHTTPRequestHandler):
         def log_message(self,*a):pass
         def reply(self,status,data=b'',kind='application/json'):
@@ -92,7 +102,7 @@ def server(db):
                 check(0<n<=65536)
                 self.connection.settimeout(4)
                 p=json.loads(self.rfile.read(n).decode())
-                data=act(db,p)
+                data=handler(db,p)
                 self.reply(200,json.dumps(data).encode())
             except (ValueError,TypeError,KeyError,OverflowError) as e:
                 msg=str(e) if type(e) is ValueError else '请核对输入'
@@ -108,8 +118,8 @@ def server(db):
     host='127.0.0.1:'+str(http.server_port)
     return http,'http://'+host+'/#'+nonce
 
-def serve_local(db):
-    http,url=server(db)
+def serve_local(db,*,pocket=False):
+    http,url=server(db,pocket=pocket)
     with http:
         print('同机私密试用链接，含临时管理凭据，请勿转发。Ctrl+C 关闭。',flush=True)
         print(url,flush=True)

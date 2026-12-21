@@ -78,3 +78,31 @@ def votes(text,rows,eligible,excluded):
                 if k in results:break
             if k in results:break
     return results
+
+
+def paired_spans(text, rows, eligible, excluded):
+    """Two independent, non-overlapping cues in one clause, with negative vetoes."""
+    from .phrases import features
+    if (len(text)>64 or GUARD.search(clean(text))
+            or re.search(r'[，,；;。！？?!、]',text.rstrip('。！？?!'))):
+        return {}
+    query=features(text)
+    found={}
+    by_parent=defaultdict(list)
+    for c in rows.values():
+        k=c['parent']
+        if c['kind']=='paraphrase' and k in eligible and k not in excluded:
+            by_parent[k].append(c)
+    for k,sets in by_parent.items():
+        negatives=set().union(*(features(s) for c in sets for s in c['negative'].split('|')))
+        if any(len(letters(x))>=2 for x in negatives & query):
+            continue
+        for c in sets:
+            # Require distinct content words, not merely two spellings of one term.
+            matches=[{x for x in features(s) & query if len(letters(x))>=2}
+                     for s in c['positive'].split('|')]
+            if any(letters(a).isdisjoint(letters(b)) and len(a)+len(b)>=5
+                   for i,left in enumerate(matches) for right in matches[:i]
+                   for a in left-right for b in right-left):
+                found[k]=('paired_spans',c)
+    return found

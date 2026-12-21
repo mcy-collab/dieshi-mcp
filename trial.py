@@ -59,8 +59,21 @@ def main():
     sub.add_parser('replay')
     sub.add_parser('studio')
     sub.add_parser('practice')
-    sub.add_parser('bench')
+    sub.add_parser('journey')
+    continuity=sub.add_parser('continuity')
+    protocol=continuity.add_mutually_exclusive_group()
+    protocol.add_argument('--legacy',action='store_true')
+    protocol.add_argument('--journal',action='store_true')
+    continuity.add_argument('--score',action='store_true')
+    sub.add_parser('bench').add_argument('--holdout',action='store_true')
     sub.add_parser('desk')
+    sub.add_parser('pocket')
+    research=sub.add_parser('experiment')
+    research.add_argument('--seed',type=int,default=37)
+    research.add_argument('--rounds',type=int,default=3)
+    mode=research.add_mutually_exclusive_group()
+    mode.add_argument('--simulate',action='store_true')
+    mode.add_argument('--score',action='store_true')
     m=sub.add_parser('read-text')
     m.add_argument('file');m.add_argument('source')
     sub.add_parser('scale').add_argument('--cards',type=int,choices=(1000,10000),default=10000)
@@ -87,6 +100,7 @@ def main():
     for op in ('mcp','config'):
         sub.add_parser(op).add_argument('--candidates',action='store_true')
     for op in ('list','status','audit','review','inbox','review-batch'):sub.add_parser(op)
+    sub.add_parser('pending-links').add_argument('--summary',action='store_true')
     for op in ('observe','recall'):
         a=sub.add_parser(op)
         a.add_argument('text');a.add_argument('--ref')
@@ -128,7 +142,7 @@ def main():
     a=sub.add_parser('rehearse')
     a.add_argument('id',type=int);a.add_argument('rev',type=int)
     a.add_argument('good');a.add_argument('bad');a.add_argument('--approve-if-passed',action='store_true')
-    for op in ('assess','evolve','paraphrase','approve','remove','pause','resume','correct','teach','veto','link','separate','restore-trail'):
+    for op in ('assess','evolve','paraphrase','approve','remove','pause','resume','correct','teach','veto','link','keep-link','drop-link','separate','restore-trail'):
         a=sub.add_parser(op)
         a.add_argument('id',type=int);a.add_argument('rev',type=int)
         if op in ('paraphrase','assess'):
@@ -136,7 +150,7 @@ def main():
         if op in ('correct','evolve'):
             a.add_argument('note');a.add_argument('--tags')
         if op in ('teach','veto'):a.add_argument('phrase')
-        if op in ('link','separate','restore-trail'):
+        if op in ('link','keep-link','drop-link','separate','restore-trail'):
             a.add_argument('dest',type=int);a.add_argument('dest_rev',type=int)
     a=sub.add_parser('ask')
     a.add_argument('text');a.add_argument('--ref')
@@ -192,10 +206,41 @@ def main():
         check(not args.root,'复演仅用临时库')
         print(json.dumps(demo(),ensure_ascii=False,indent=2))
         return
+    if op=='journey':
+        from dieshi_trial.journal import demo
+        check(not args.root,'复演仅用临时库')
+        print(json.dumps(demo(),ensure_ascii=False,indent=2))
+        return
+    if op=='experiment':
+        from dieshi_trial.experiment import experiment,parse
+        check(not args.root,'实验仅用临时库')
+        answers=parse(sys.stdin.buffer.read(262145)) if args.score else None
+        report=experiment(answers,seed=args.seed,rounds=args.rounds,simulate=args.simulate)
+        print(json.dumps(report,ensure_ascii=False,indent=2))
+        return
+    if op=='continuity':
+        from dieshi_trial.continuity import exercise, challenge
+        check(not args.root,'复演仅用临时库')
+        data=None
+        if args.score:
+            raw=sys.stdin.buffer.read(16385)
+            check(len(raw)<=16384)
+            data=json.loads(raw)
+            check(type(data) is dict)
+        report=exercise(data) if args.legacy else challenge(data,journal=args.journal)
+        print(json.dumps(report,ensure_ascii=False,indent=2))
+        return
     if op=='bench':
         from dieshi_trial.bench import bench
         check(not args.root,'复演仅用临时库')
-        print(json.dumps(bench(),ensure_ascii=False,indent=2))
+        if args.holdout:
+            from dieshi_trial.bench import holdout
+            raw=sys.stdin.buffer.read(262145)
+            check(len(raw)<=262144,'评测输入过大')
+            result=holdout(json.loads(raw))
+        else:
+            result=bench()
+        print(json.dumps(result,ensure_ascii=False,indent=2))
         return
     if op in ('practice','try-phrase'):
         from dieshi_trial.practice import report,try_phrase
@@ -247,9 +292,9 @@ def main():
             print('mcp_servers:\n  dieshi_trial:\n    command: '+json.dumps(launch[0],ensure_ascii=False)+'\n    args: '+json.dumps(launch[1:],ensure_ascii=False))
             return
         from dieshi_trial.budget import totals,usage
-        if op=='desk':
+        if op in ('desk','pocket'):
             from dieshi_trial.desk import serve_local
-            return serve_local(db)
+            return serve_local(db,pocket=op=='pocket')
         if op=='status':result=db.status()
         elif op in ('try-pair','accept-pair'):
             from dieshi_trial.paired import exercise
@@ -310,6 +355,15 @@ def main():
             result={'action':op}
         elif op in ('separate','restore-trail'):
             result=db.separate(args.id,args.rev,args.dest,args.dest_rev,op=='restore-trail')
+        elif op=='pending-links':
+            from dieshi_trial.followup import review_queue
+            review=review_queue(db)
+            result=review if args.summary else review['ready']
+            if review['paused']:
+                print(f"{review['paused']} 条关联涉及已暂停的卡片，恢复后可复核。",file=sys.stderr)
+        elif op in ('keep-link','drop-link'):
+            from dieshi_trial.followup import resolve
+            result=resolve(db,args.id,args.rev,args.dest,args.dest_rev,op=='keep-link')
         elif op=='link':
             db.link(args.id,args.rev,args.dest,args.dest_rev)
             result={'action':op}

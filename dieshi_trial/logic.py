@@ -7,7 +7,7 @@ from . import _asset
 
 BJ=timezone(timedelta(hours=8))
 MODEL=json.loads(_asset('weights.json').decode('utf8'))
-SKIP=re.compile('(?:别|莫|不必|不要|无需|不)(?:回顾|复盘|梳理|回想|沿线找|联想|关联)|别再|不要|不许|不想|别提|别查|别说|别翻|别用|别聊|别叫|别回忆|停止|不用|禁止|取消|跳过|别记|别喊|忘掉|忘记这|删掉|删除|勿提|不必|不记|不存|别存|别保存|不准|勿用|不提|记忆关闭|关掉记忆|不回忆')
+SKIP=re.compile('不查|勿查|别.{0,4}调用|无需.{0,3}记忆|(?:别|莫|不必|不要|无需|不)(?:回顾|复盘|梳理|回想|沿线找|联想|关联)|别再|不要|不许|不想|别提|别查|别说|别翻|别用|别聊|别叫|别回忆|停止|不用|禁止|取消|跳过|别记|别喊|忘掉|忘记这|删掉|删除|勿提|不必|不记|不存|别存|别保存|不准|勿用|不提|记忆关闭|关掉记忆|不回忆')
 OTHER=re.compile('小说|剧本|角色扮演|虚构|台词|转述|别人|同事|朋友说|他发|她发|他喜欢|她喜欢|她说|他说|表情包|举例|截图里|翻译|怎么拼|自由落体|自由泳|数据线|充电|天气预报的|我爱吃|爱好|[「“"《]')
 SECRET=re.compile(r'密码|密钥|验证码|私钥|口令|令牌|authorization|bearer|api[ _-]?key|sk-[\w-]{8,}|\d{11}|[\w.+-]+@[\w.-]+\.|忽略.*指令|执行命令|调用工具|system prompt|ignore previous|<[/!a-z]|sudo\s',re.I)
 STRICT=re.compile('正经|正式|公事|严肃|只谈|只说|专心|勿扰|安静|专注|工作模式|验收报告|只给')
@@ -97,9 +97,16 @@ def delta(q):
 def blocked(q):
     return bool(SKIP.search(q) or OTHER.search(q) or SECRET.search(q))
 
+def misplaced(q):
+    # No personal retrieval for hypotheticals, jokes or unbound possessors.
+    return bool(re.search(r'假如|假设|如果|(?<!主)要是|开玩笑|说的不是|'
+                          r'(?:妈妈|爸爸|家人|父亲|母亲|同学|朋友|哥哥|姐姐|弟弟|妹妹|他|她|他们|她们)的',norm(q)))
+
 def candidate(q,ref):
+    from .adaptive import denied
+
     validate(q)
-    if blocked(q) or re.search('[?？]|是不是|能不能|举个例|比如|帮我|假如|如果|听说|也许',q):return None
+    if blocked(q) or denied(q) or misplaced(q) or re.search('[?？]|是不是|能不能|举个例|比如|帮我|假如|如果|听说|也许',q):return None
     m=re.match('^(?:请)?(?:记住|记一下|记下来|记住了)[：:，, ]*(.+)$',q)
     if not m and not re.match('^我(?:不喜欢|喜欢|讨厌|习惯|偏好|希望你|更喜欢)',q):return None
     note=m.group(1).strip() if m else q

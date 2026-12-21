@@ -85,6 +85,9 @@ def infer(q,rows,pool,out,model=True,encoder=None,combine=True):
     if model and combine and encoder is None and not evidence:
         from .fragments import votes as combine_votes
         evidence=combine_votes(text,rows,eligible,excluded)
+        if not evidence and not shifted(q):
+            from .fragments import paired_spans
+            evidence=paired_spans(text,rows,eligible,excluded)
     if not evidence and encoder is not None:
         from .encoder import votes
         sets=[c for c in rows.values() if c['kind']=='paraphrase' and c['parent'] in eligible and c['parent'] not in excluded]
@@ -108,7 +111,7 @@ def infer(q,rows,pool,out,model=True,encoder=None,combine=True):
 # examples directly. A topic prediction or a body fragment is insufficient.
 DECLINE=re.compile(r'(?:别|不想|不愿|不要|不许|不准|拒绝|勿|不必|不用|停止|无需|不希望|别再|禁止|请勿|先不|不允许).{0,7}(?:查|翻|找|搜|检索|回忆|回顾|提起|调用|读取|读.{0,3}记忆|记住|记忆|旧事|追溯|提醒|保存)|(?:关闭|关掉|停用).{0,3}记忆')
 def denied(q):
-    return bool(DECLINE.search(clean(q)))
+    return bool(DECLINE.search(clean(q)) or '不查' in clean(q))
 
 def declaration(q):
     s=q.strip()

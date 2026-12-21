@@ -1,5 +1,6 @@
 """Conservative retrieval by owner-described relations, independent of domain nouns."""
 import json,re,unicodedata
+from . import followup
 from .logic import check,validate,blocked,WHEN
 from .evidence import intent
 
@@ -80,6 +81,7 @@ def lookup(c,q,today):
                 return dict(state='conflict',decision='abstain',facts=[],hint='有多种解释，请分开描述每个问题。')
     if not candidates:return miss
     row,rule,slots=candidates[0]
+    if followup.held(c,(row['source'],row['id'])):return followup.hold()
     out=dict(state='weak',decision='abstain',route='transfer',facts=[],bindings=slots)
     if any(fold(x) in s for x in rule['reject']+json.loads(row['exclusions'])):
         return dict(out,reason='excluded',hint='有条件超出已学方法的适用范围。')

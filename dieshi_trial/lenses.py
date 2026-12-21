@@ -1,5 +1,6 @@
 """Owner-defined lenses on a single anchor. Intersection, never a personality inference."""
 import re
+from . import followup
 from .logic import check,validate
 
 def parse(text):
@@ -18,6 +19,7 @@ def lookup(db,text,ref):
             WHERE lane='daily' AND status='active' AND topic!='tone' AND parent IS NULL
             AND kind!='report' AND lenses!='' AND (on_day='' OR on_day=?) ORDER BY id""",(ref,))
             if set(required).issubset(r['lenses'].split(','))]
+        if followup.held(c, (r["id"] for r in refs)):return followup.hold()
     if not refs:return dict(state='miss',facts=[])
     if len(refs)>5:return dict(state='weak',decision='abstain',facts=[],hint='请多选一个视角以缩小范围。')
     return dict(state='partial',decision='reference_only',facts=[],references=refs,

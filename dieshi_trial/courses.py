@@ -1,5 +1,6 @@
 """Owner-curated, indexed reference shelf. No executable exercises or network."""
 import json,re,time
+from . import followup
 from . import transfer
 from .logic import check,validate,norm,tags,hits,day,blocked
 
@@ -114,6 +115,8 @@ def lookup(db,q,exercise=False,*,_lesson=None):
         child=c.execute("""SELECT id,rev,note,status FROM cards JOIN marks ON id=marks.card
             WHERE parent=? AND parent_rev=? AND marks.source=? AND marks.source_rev=?
             AND status IN ('active','pending','paused')""",(k,rev,k,rev)).fetchone()
+        if followup.held(c, (k, child['id']) if child else (k,)):
+            return followup.hold()
         if child:
             if child['status']=='active':
                 out['references'].append(dict(id=child['id'],rev=child['rev'],note=child['note'],kind='lesson',source_id=k,lane='course'))

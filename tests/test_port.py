@@ -68,8 +68,8 @@ class Portable(unittest.TestCase):
         for n in range(5):
             self.p.engineering_event(**self.p.binding, event_id=f'job-{n}')
         other = MemoryPort(self.db, 's', 'other', warm=True)
-        self.assertFalse(other.turn('继续吧')['block'])
-        self.assertIn('亲亲', self.p.turn('继续吧')['block'])
+        self.assertFalse(other.turn('陪我聊聊吧')['block'])
+        self.assertIn('亲亲', self.p.turn('陪我聊聊吧')['block'])
 
     def test_work_suppresses_warm(self):
         work = initialize(self.db.home.parent/'work', scope='work')
@@ -98,10 +98,10 @@ class Portable(unittest.TestCase):
         for i in [1,2,3,4,4,5]:
             self.event(i)
         self.assertEqual(self.count(),5)
-        self.before('继续吧', turn_id='next')
-        body = dict(messages=[dict(role='user',content='继续吧')])
+        self.before('陪我聊聊吧', turn_id='next')
+        body = dict(messages=[dict(role='user',content='陪我聊聊吧')])
         self.assertIn('亲亲',str(self.send(body,turn_id='next')))
-        self.before('继续吧',turn_id='third')
+        self.before('陪我聊聊吧',turn_id='third')
         self.assertIsNone(self.send(body,turn_id='third'))
 
     def test_no_mutation_or_history_replay(self):

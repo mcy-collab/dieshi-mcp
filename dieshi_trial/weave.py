@@ -29,7 +29,12 @@ def plan(q,scope):
     if scope!='private' or EXCLUDE.search(q) or not re.search('我|咱|自己',q):
         return
     if (RELATION.search(q) or REVERSE.search(q)) and TASK.search(q):
-        return [('关心与陪伴',CARE+('爱','爱情','亲密')),('自主与边界',CHOICE+('自由','边界')),('例外与条件',EXTRA)]
+        return relationship_axes()
+
+
+def relationship_axes():
+    return [('关心与陪伴',CARE+('爱','爱情','亲密')),('自主与边界',CHOICE+('自由','边界')),('例外与条件',EXTRA)]
+
 
 def weave(out,axes,pool,scope):
     """Sources must already be active, permitted and valid for this day."""

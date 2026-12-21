@@ -86,8 +86,8 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(sys.modules,modules):
         d = env['_get_pre_tool_call_directive_details']('patch',{},task_id='t',turn_id='a',
             session_id='s',tool_call_id=str(n))
         assert d.action is None and d.modified_args is None
-    pre('继续吧','b')
-    data = dict(messages=[dict(role='user',content='继续吧')])
+    pre('陪我聊聊吧','b')
+    data = dict(messages=[dict(role='user',content='陪我聊聊吧')])
     def wire(tid):
         return mw['apply_llm_request_middleware'](data,session_id='s',platform='cli',
             task_id='t',turn_id=tid).payload
@@ -104,6 +104,6 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(sys.modules,modules):
     print('PASS post_api_request, two synthetic usage formats, 180/1000')
     hooks['post_llm_call'](session_id='s',task_id='t',turn_id='b')
     assert wire('b') == data
-    pre('继续吧','c')
+    pre('陪我聊聊吧','c')
     assert wire('c') == data
     print('PASS finish + next turn without old card')

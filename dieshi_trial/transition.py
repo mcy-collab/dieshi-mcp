@@ -13,7 +13,7 @@ _HOLD = re.compile(
     r'写代码|跑测试|修复问题|提交代码|继续任务|不要打扰|别打扰|安静')
 
 def threshold(text, interaction):
-    """None suppresses tone, 1 needs a local event, 5 is the legacy fallback."""
+    """None suppresses tone, 1 needs a local event and an explicit chat signal."""
     if interaction not in ('auto','chat'):
         return None
     s = re.sub(r'[ \t]+','',text.strip())
@@ -21,11 +21,8 @@ def threshold(text, interaction):
         return None
     if _RETURN.fullmatch(s):
         return 1
-    if STRICT.search(s):
+    if STRICT.search(s) or re.search(r'函数|代码|排查|报错|调试|部署|测试|审查|修复|编译|继续工作',s):
         return None
     if interaction == 'chat' or re.fullmatch(_CHAT,s):
         return 1
-    # An unrecognized mixed invitation is not a reliable transition.
-    if re.search(r'陪我聊|聊会儿?|聊一会儿?|聊聊天|聊点别的',s):
-        return None
-    return 5
+    return None

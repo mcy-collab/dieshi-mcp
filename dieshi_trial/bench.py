@@ -77,3 +77,31 @@ def bench():
             revisions.append(dict(name=name,why=why,note=parent['note'],positive=DECK[1][2],negative=DECK[1][3],found=bool(found)))
         return dict(lenses=cards_for_demo(initialize(Path(d)/"cross")),batches=batches,prior_meter=totals(db),turns=turns,
                     revision=revisions,cards=[c[0] for c in DECK])
+
+
+def holdout(cases):
+    """External synthetic cases for the public DECK. Return counts, never input."""
+    from .logic import check, validate
+    check(type(cases) is list and 1 <= len(cases) <= 500)
+    for case in cases:
+        check(type(case) is list and len(case) == 2)
+        q, expected = case
+        check(type(q) is str and type(expected) is int and 0 <= expected <= len(DECK))
+        validate(q, 120)
+    scores = {}
+    with TemporaryDirectory() as d:
+        db = initialize(Path(d)/'lesson')
+        for k in prepare(db):
+            db.manage('approve', k, 1)
+        for mode in ('classic', 'lexical', 'full'):
+            count = dict(correct=0, missed=0, unexpected=0)
+            for q, expected in cases:
+                got = ids(db.recall(q, ref='2030-04-03', mode=mode))
+                if got == ([expected] if expected else []):
+                    count['correct'] += 1
+                elif got:
+                    count['unexpected'] += 1
+                else:
+                    count['missed'] += 1
+            scores[mode] = count
+    return dict(total=len(cases), modes=scores)

@@ -600,7 +600,7 @@ async function api(p){
  if(p.op==='feedback')text('msg',p.ok?'已记下这次反馈。':v.result.parent?'已停用。请从原卡 #'+v.result.parent+' 重新练习。':'已暂停，可以改写语气。');
  if(p.op==='assess')text('msg',v.result.passed?'新例句通过，仍需人工核准。':'测试未通过，请更换练习。');
  }
- text('status',(v.scope==='private'?'私人试用':'工作试用')+'　'+v.cards.length+' 张卡，待确认 '+v.cards.filter(c=>c.status==='pending').length+' 张');
+ text('status',(v.scope==='private'?'私人试用':'工作试用')+'　'+v.cards.length+' 张卡，待确认 '+v.cards.filter(c=>c.status==='pending').length+' 张，待核关联 '+(v.repairs||[]).length+' 条');
  let m=v.metrics.memory,u=v.metrics.host_usage;
  text('meter','试问及计量轮次 '+m.turns+'，沿用 '+m.kept+'，超预算 '+m.limited+'。宿主回报 '+u.requests+' 次'+(u.requests?'，输入 '+u.inputs+'，输出 '+u.outputs+'，有缓存数据的 '+u.cache_reports+' 次，合计命中 '+(u.cached??'未知')+' token。':'，实际费用未知。'));
  for(let a of list('#lane option'))a.disabled=v.scope==='work'&&['tone','archive','story'].includes(a.value);
@@ -611,7 +611,21 @@ async function api(p){
  cross(v.cards,true);
  $('reader9').hidden=v.scope!=='private';
  $('importer').hidden=v.scope!=='private';
- $('queue').replaceChildren();
+ const queue=$('queue');
+ queue.replaceChildren();
+ if(v.paused_links)queue.append(make('p',v.paused_links+' 条关联涉及已暂停的卡片，暂不能复核。恢复相关卡片后可再核对。'));
+ for(const {id,rev,note,dest,dest_rev,following} of v.repairs||[]){
+   const item=make('article','');
+   item.append(make('small','修订后待核 · 这两条还相关吗？'),
+               make('p','#'+id+'　'+note),make('p','→ #'+dest+'　'+following));
+   for(const [op,title] of [['keep-link','保留关联'],['drop-link','解除关联']]){
+     const button=make('button',title);
+     button.type='button';
+     button.onclick=()=>api({op,id,rev,dest,dest_rev});
+     item.append(button);
+   }
+   queue.append(item);
+ }
  const states={active:'生效',pending:'待核',paused:'暂停',stale:'已失效'};
  for(let c of v.cards.reverse()){
  let card=make('article','');

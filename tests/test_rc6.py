@@ -215,12 +215,12 @@ class Scenarios(unittest.TestCase):
     def test_tone(self):
         self.add('工程间歇可以活泼些','语气',topic='tone')
         for i in range(5):self.db.event('x',str(i))
-        self.assertIn('tone',self.ask('继续吧',session='x',warm=True))
+        self.assertIn('tone',self.ask('陪我聊聊吧',session='x',warm=True))
         self.change('correct',1,2,'工程间歇可以简短一点','活泼')
         self.assertFalse(ids(self.ask('活泼')))
         self.assertNotIn('tone',self.ask('正式汇报',session='x',warm=True))
         self.change('pause',1,3)
-        self.assertNotIn('tone',self.ask('继续吧',session='x',warm=True))
+        self.assertNotIn('tone',self.ask('陪我聊聊吧',session='x',warm=True))
     def test_owner_only(self):
         http,url=server(self.db)
         host='127.0.0.1:'+str(http.server_port)

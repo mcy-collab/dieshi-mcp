@@ -44,3 +44,33 @@
 在独立测试库批准“风铃编号为七号。”（标签“风铃编号”）。用“我的风铃是几号？”和“上次说的风铃是几号？”查询，应找到可供核对的记录。再提交“风铃编号为八号。”（标签“风铃+编号”），inbox 应提示核对并禁用批量批准。仅在临时库手动确认第二条后，再查应返回 conflict 且 facts 为空。暂停第二条后应恢复。范围限短句和标签规则，不涵盖任意同义表达、无共同标签的冲突或自动纠错。
 
 [在 GitHub 提交反馈](https://github.com/mcy-collab/dieshi-mcp/issues/new?template=trial.md)。只填脱敏摘要与虚构示例。
+
+### 独立改述评测
+
+用仓库外新写的虚构题目运行 `python3 -I -S -B . bench --holdout < cases.json`。输入为 UTF-8 JSON 数组，每项为 [问句, 期待的单张卡号]。卡号按 dieshi_trial/practice.py 的 DECK 从 1 起，0 代表不应提供任何卡。限 500 题、每题 120 字、文件 256 KiB。只输出三种模式的正确数、漏查数及返回错误卡的题数，不输出题文。请在运行前固定题集和期望，不把评测题写进训练例句。公开示例成绩不能代表未见问法。
+
+### 跨模型连续性验收
+
+在同一版程序和 Python 环境执行 `python3 -I -S -B . continuity`。默认输出 18 题。原始场景从临时库复演，另构造改述选择、词面干扰、反例修订和撤回。prior 是旧印象，reason 是后续证据，需合并判断。加 --legacy 可复跑旧 12 题，出题、评分须使用同一模式。给每个待测模型相同题序，各题开独立上下文，仅展示该题，要求只选 A/B/C/D。记录模型、参数与版本，勿让模型看评分源码。评分命令 `python3 -I -S -B . continuity --score < choices.json` 接受 2 到 12 个模型名到各自相应数量的选项数组的 JSON 对象，模型名使用简短英文标识。
+
+correct 为答对题数，distinct_history_pairs 为两种原始经历均答对的场景数（满分 3），correct_revision_pairs 为修订前后均答对的次数（满分 6）。agreement 是两模型选择相同的题数，共同答错也算一致。新版另报 both_correct 共同答对数与 withdrawn 撤回应当暂缓的答对数（满分 6）。公开合成题只能校准流程，不能当未见盲测。只测给定资料下的选择，未测真实自主起轮、模型身份、长期人格或自然聊天效果。工具不调用真实模型。
+
+### 私人记录复演
+
+在源码目录运行 `python3 -I -S -B . journey`。应看到两个临时窗口中的看法、当前引用和修订理由，最后 after_withdrawal 为 clear。用 `python3 -I -S -B . continuity --journal` 生成另一套 18 道题，prior 来自重开临时库后实际交接的资料区，时间字段已隐藏。评分也带 --journal。不可在不同模式间混用同长度答卷。此流程使用合成经历、模拟模型标识，不访问模型或宿主。真实盲测另用未公开场景并隔离测试会话。
+
+## 多轮换窗实验
+
+只用临时合成库。命令不读现役记录，不联网、不调用模型。每轮包含三个场景，每个场景有两段相反经历，各自经历初始、反例修订、撤回三个阶段，另加一道从未给过经历的空白对照。每个阶段重新打开 SQLite 并从 Journal 交接区构造题面。撤回题与空白对照都不留旧内容。跨轮改变顺序和选项位置，不增加独立场景样本。
+
+```sh
+python3 -I -S -B . experiment --simulate
+python3 -I -S -B . experiment --seed 37 --rounds 3 > tasks.json
+python3 -I -S -B . experiment --seed 37 --rounds 3 --score < answers.json
+```
+
+- 模拟用于校准评分。标准答案、固守初始判断、永远选 A、永远暂缓、二字重合五组都由程序生成。不要把这些数字报告成真实模型成绩。
+- 外部研究须经参与者同意。保存原始题包与版本号，按 round 分开，每次只提供单题的 question、prior 和 choices，清空上题上下文，不暴露评分代码或其他答卷。要求只返回一个大写字母。用匿名代号另行记录模型版本、采样条件、宿主、窗口和作答日期。若测真实长期变化，须另设时距与新场景，按时间记录真实回应和修订。
+- answers.json 只有 batch 和 models 两个字段。batch 原样复制题包指纹。models 以 2 至 12 个不同匿名代号为键，每组是完整的题号到字母映射，如 `{"test-id":"B"}`。不得把真实密钥、聊天正文或用户资料放进答卷。轮数 2 至 10，默认 3。题包、种子、轮数须匹配，拒绝重复键、漏题、多答及非选项。评分器无法验证代号对应的模型，结果标为 external_unverified。
+- correct 统计总正确，distinct_histories 要求相反经历两题都答对，correct_revisions 要求原判断和修订都正确，obsolete_after_revision 统计修订后仍选原结论。withdrawn 和 no_history 分开计分。consistent 统计相邻轮次同一题选择含义相同的次数，consistent_correct 要求同时答对。各项分母见 denominators。
+- pairs 分开报告相同选择、共同正确和共同答错且选项相同。paired_windows 将一组初始答案与另一组下一轮的修订答案配对，统计正确衔接和重复旧结论。该项是离线配对，无法证明两次真实调用间曾有信息传递。答卷一致本身不能验证人格连续性。
