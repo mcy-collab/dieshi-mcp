@@ -3,17 +3,8 @@ import re,json
 from . import fragments
 from .logic import hits,norm,classify,BROAD,check
 from . import phrases,adaptive,trails
-DDL="""
-CREATE TABLE dirty(card INTEGER PRIMARY KEY);
-CREATE TABLE trail_stale(card INTEGER PRIMARY KEY);
-CREATE TRIGGER mark_trail AFTER INSERT ON dirty BEGIN INSERT OR IGNORE INTO trail_stale VALUES(NEW.card); END;
-CREATE TABLE cues(cue TEXT,card INTEGER,PRIMARY KEY(cue,card)) WITHOUT ROWID;
-CREATE INDEX cues_card ON cues(card);
-CREATE INDEX child_lookup ON cards(parent,status);
-CREATE TRIGGER mark_insert AFTER INSERT ON cards BEGIN INSERT OR IGNORE INTO dirty VALUES(NEW.id); END;
-CREATE TRIGGER mark_update AFTER UPDATE ON cards BEGIN INSERT OR IGNORE INTO dirty VALUES(NEW.id); END;
-CREATE TRIGGER mark_delete AFTER DELETE ON cards BEGIN INSERT OR IGNORE INTO dirty VALUES(OLD.id); END;
-"""
+from dieshi_core import schema as _layout
+DDL = _layout.INDEX
 def grams(x):
     return {x[i:i+2] for i in range(len(x)-1)}
 def body(s):

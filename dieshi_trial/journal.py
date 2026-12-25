@@ -183,6 +183,10 @@ class Journal:
                                 hint='依据有变化，请重新核对个人看法。')
                 items.append(item)
             view={k:row[k] for k in ('rev','model','source','stage','note','reason','created')}
+            from dieshi_core.ledger import allowed
+            if not allowed(c, topic, json.dumps([view, items, row['question']], ensure_ascii=False)):
+                return dict(state='weak',decision='abstain',reason='stale',
+                            hint='依据有变化，请重新核对个人看法。')
             return dict(state='partial',decision='reference_only',agent=self.port.agent,
                         topic=topic,confirmed_actions=items,view=dict(view,kind='agent_view'),
                         open_question=row['question'],

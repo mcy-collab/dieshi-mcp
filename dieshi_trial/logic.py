@@ -100,7 +100,24 @@ def blocked(q):
 def misplaced(q):
     # No personal retrieval for hypotheticals, jokes or unbound possessors.
     return bool(re.search(r'假如|假设|如果|(?<!主)要是|开玩笑|说的不是|'
+                          r'(?:故事|小说|剧本|虚构世界|编剧|角色扮演)(?:中|里|内|情节|里的|中的)|'
+                          r'(?:写|讲|编|续|改写|转述|写一段|写个|写篇|写一篇)(?:故事|小说|台词|剧本)|'
                           r'(?:妈妈|爸爸|家人|父亲|母亲|同学|朋友|哥哥|姐姐|弟弟|妹妹|他|她|他们|她们)的',norm(q)))
+
+def daily_conflict(q, result):
+    """Direct and advisory daily matches both need relevant factual support."""
+    if q.startswith(('查资料：','查作品：','查事件：','查文档：','找方法：','查书架：','练习题：','查交叉：')):
+        return False
+    from dieshi_core.basis import incompatible, missing_attribute
+    for key in ("facts","references"):
+        for row in result.get(key,()):
+            if row.get("via")=="tags" and incompatible(q,row.get("note","")):
+                return True
+            if (row.get("via") in ("body","examples","centroid","contrast")
+                    and missing_attribute(q,row.get("note",""))):
+                return True
+    return False
+
 
 def candidate(q,ref):
     from .adaptive import denied
@@ -139,7 +156,10 @@ _IDENTIFIER=re.compile(
     r'(?:来着)?[吗呢呀啊]?[?？]?')
 
 def identifier_query(q):
-    m=_IDENTIFIER.fullmatch(q.strip())
-    if not m or WHEN.search(m[1]) or blocked(q) or re.search('日期|生日|星期|日子|周末|月初|月底|几月|过节|放假|开学|出发|纪念日',q):
+    # Tool arguments often insert a space between the object and the question.
+    # Preserve the complete identifier and apply exclusions before and after folding.
+    compact=re.sub(r'[ \u3000\u00a0]+','',q.strip())
+    m=_IDENTIFIER.fullmatch(compact)
+    if not m or WHEN.search(m[1]) or blocked(q) or blocked(compact) or re.search('日期|生日|星期|日子|周末|月初|月底|几月|过节|放假|开学|出发|纪念日',compact):
         return ''
     return m[1]+'编号'

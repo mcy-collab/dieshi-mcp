@@ -138,7 +138,7 @@ class ActivityPort:
     def _stamp(self, c, peer, topic):
         # No message content, even hashed. A new veto anywhere in this pilot
         # invalidates all older suggestions. This is freshness, not authority.
-        veto = c.execute("SELECT max(seq) FROM log WHERE verb='veto'").fetchone()[0]
+        veto = c.execute("SELECT max(seq) FROM log WHERE verb='veto' OR verb LIKE 'ledger-%'").fetchone()[0]
         rules = sorted((t, spec) for (p, t), spec in self.cues.items() if p == peer)
         parts = [self.agent, peer, topic, rules, veto, self._usage(c,peer,topic,_now())['revision']]
         if self.concepts:
@@ -156,6 +156,9 @@ class ActivityPort:
             AND parent IS NULL AND on_day=''""", (card, rev)).fetchone()
         from .context import cue_allowed
         if not row or blocked(row['note']) or not cue_allowed(c,card,rev):
+            return 'unavailable', None
+        from dieshi_core.ledger import filter_old
+        if filter_old(c, row['tags'], {'facts':[dict(row)]}).get('decision') == 'abstain':
             return 'unavailable', None
         # A standalone suggestion must not split a longer account.
         if followup.touches(c, card) or c.execute(

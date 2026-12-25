@@ -3,16 +3,9 @@ import re
 from .logic import check, day, validate, norm, WHEN, STRICT, blocked, NUMBER
 from . import adaptive,postings
 
-DDL="""
-CREATE TABLE contexts(card INTEGER PRIMARY KEY, horizon TEXT NOT NULL, happened TEXT NOT NULL,
-    scene TEXT NOT NULL, focus TEXT NOT NULL, avoid TEXT NOT NULL);
-CREATE TABLE context_terms(cue TEXT,card INTEGER,axis INTEGER,PRIMARY KEY(cue,card,axis)) WITHOUT ROWID;
-CREATE INDEX by_context ON context_terms(card);
-"""
-PAIRS="""
-CREATE TABLE paired(id INTEGER PRIMARY KEY AUTOINCREMENT, card INTEGER NOT NULL,
-    a TEXT NOT NULL, b TEXT NOT NULL, UNIQUE(card,a,b));
-"""
+from dieshi_core import schema as _layout
+DDL = _layout.CONTEXT
+PAIRS = _layout.PAIRS
 HABIT=re.compile('总是|都是|一直|习惯|一般|每次|平时|通常|以后|一贯|常常|向来|长期|平常|经常|都要|是不是都')
 PAST=re.compile('上次|那次|那回|当时|那天|之前|当初|以前|上回|曾经')
 NOW=re.compile('这次|这回|现在|此刻|眼下|今天|马上|这会|当下|本次|如今|刚刚|刚才')

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>叠时 · 本人书页</title><link rel="stylesheet" href="/desk.css"><link rel="stylesheet" href="/book.css"><script defer src="/book.js"></script></head>
+<body>
+<header><div class="rail"><span class="brand"><svg viewBox="0 0 42 39" width="36" height="33" aria-hidden="true"><path d="M3 32V18Q4 6 21 3Q38 6 39 18V32M9 29V19Q10 10 21 9Q32 10 33 19V29M15 27V20Q15 16 21 15Q27 16 27 20V27M3 34Q13 31 21 36Q30 31 39 34" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>叠时</span>
+<span class="subbrand">本人书页</span><span class="grow"></span><span class="pill" id="number">本机 · 私人</span><button class="link" id="quit">结束并关闭</button></div></header>
+<main>
+<section class="hero" id="welcome" hidden><div class="cover"><img src="/paper.svg" alt="纸页化作的长廊里，两只小船穿过拱门">
+<div><span>叠时　/　01</span><strong>从这一页</strong></div></div>
+<div class="story"><div class="tiny">仅在这台电脑上　/　私人记录</div>
+<h1>从一句想改的话开始。</h1>
+<p>先写下今天认可的说法。下次再提起，叠时会优先找这一版。过去怎么说的，你随时可以翻回去看。</p>
+<div class="first"><b>首次使用会建立独立空库</b><p>不会读入示例、旧聊天或别人的记录。这里不连接大模型、官端或真实心潮。</p>
+<small id="location"></small></div>
+<div class="bar"><button id="create" class="primary">创建本机个人库</button><small>仅本人账号可读的明文文件，请保护好电脑。</small></div>
+</div></section>
+<div id="status" role="status" aria-live="polite">正在核对本机目录…</div>
+<div id="book" hidden>
+<div class="topline"><div><div class="tiny">本机私人库　 /　 已确认的说法</div><h1>今天，以这一页为准。</h1></div>
+<div class="counter"><b id="quantity">0</b> 条正在使用</div></div>
+<div class="columns">
+<div>
+<section class="paper" id="editor">
+<div id="compose">
+<div class="topline"><h2>留下一条记录</h2><button id="helper" class="link">开启称呼插件</button></div>
+<div id="writing">
+<div id="hint" hidden><div><b>找到了你纠正过的称呼</b><p>可先看整理后的说法和原消息编号，核对后再决定要不要留下。</p></div>
+<button id="prior">开启称呼插件并核对</button></div>
+<div class="options" id="modes" hidden><button id="natural">用一句话改称呼</button><button id="hand">直接写</button></div>
+<div id="single" hidden>
+<label for="sentence">想怎么称呼？</label><textarea id="sentence" rows="3" maxlength="160" placeholder="以后叫我阿禾。或「南星是我的伴侣，别再叫他儿子。」" spellcheck="false" autocomplete="off"></textarea>
+<small>插件只读这句话，遇到不确定的转述会停下。虚构示例请用纸上试用室。</small></div>
+<div id="manual"><label for="subject">说的是哪件事？</label>
+<input id="subject" maxlength="48" autocomplete="off" placeholder="如「书房钥匙」。同一主题可以修订。">
+<label for="notein">现在认可的说法</label><textarea id="notein" rows="3" maxlength="360" placeholder="只写你确认过的内容。请勿填写密码、密钥或大段对话。" spellcheck="false" autocomplete="off"></textarea>
+<details id="more"><summary>补充其他问法、停用的称呼（可选）</summary>
+<label for="triggers">可能会怎么提到这件事？</label>
+<input id="triggers" maxlength="320" placeholder="用逗号分开，主题本身也会被识别" autocomplete="off">
+<label for="exclude">提起这个主题时，拦住哪些旧词？</label>
+<input id="exclude" maxlength="320" placeholder="用逗号分开，避免太宽泛的词" autocomplete="off"></details></div>
+<div class="bar"><button id="preview" class="primary">先看一眼</button><small>确认前不会入库。</small></div>
+</div></div>
+<div id="confirm" hidden>
+<div class="tiny">本人核对　/　五分钟内有效</div>
+<h2 id="confirmSubject"></h2><div id="note"></div>
+<p id="previous"></p><small id="explain"></small><p id="tokens"></p>
+<p id="coverage" hidden></p>
+<details id="details"><summary>检查停用的说法和来源</summary><div id="locators"></div><div id="terms"></div></details>
+<div class="bar"><button class="primary" id="yes">确认并记住</button><button id="no">返回修改</button></div>
+</div>
+</section>
+<section class="paper" id="review"><div class="topline"><h2>下一次提起时</h2><button id="new">换个窗口</button></div>
+<p class="instructions">看本轮实际带入的资料。回复栏可以留空，这里没有调用模型。</p>
+<label for="question">你会怎么问？</label><input id="question" autocomplete="off" maxlength="240" placeholder="输入刚才的主题或问题">
+<label for="answer">也可以检查一句准备发出的回复</label><input id="answer" autocomplete="off" maxlength="1000" placeholder="试试以前叫错的称呼">
+<div class="bar"><button class="primary" id="probe">核对这一轮</button><span id="cost"></span></div>
+<div class="answer" id="result" hidden><div class="tiny" id="decision"></div><strong id="reply"></strong><small id="info"></small></div>
+</section>
+</div>
+<aside>
+<section class="paper"><div class="topline"><h2>翻回那一页</h2><button id="refresh" class="link">刷新</button></div>
+<p class="instructions" id="histtip">你能看到全部版本。只读客户端只能按主题查看当前资料。</p>
+<input id="filter" type="search" aria-label="搜索自己的记录" autocomplete="off" placeholder="找主题、旧说法或来源编号">
+<ol id="past"></ol>
+</section>
+<section class="paper"><div class="tiny">文件与连接　 /　 只在本机</div>
+<div class="row"><div><b>另存备份</b><p>复制当前个人库，核验后保存在相邻新目录。</p></div><button id="copy">备份</button></div>
+<output id="saved"></output>
+<details id="local"><summary>查看目录和只读接入方式</summary>
+<div id="path"></div><p>只读入口会开放连接检查和短查询。请只交给信任的本机客户端。客户端还可能将查到的内容交给它所用的模型。</p>
+<button id="config">显示 stdio 配置</button><pre id="snippet" hidden></pre>
+<p>这里不安装服务，不修改现有配置，也不控制其他客户端的独立记忆。停用时移除该客户端中的这一条连接即可。</p></details>
+</section>
+</aside>
+</div>
+</div>
+<footer>本地个人书页　·　没有后台同步。点击「结束并关闭」会停止本次页面服务，已确认的资料仍留在本机。</footer>
+</main><dialog id="closed"><h2>已合上书页。</h2><p>本地页面服务已关闭。下次从同一入口打开，接着用原来的记录。</p></dialog>
+</body></html>

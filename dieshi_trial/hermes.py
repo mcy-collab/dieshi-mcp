@@ -28,7 +28,7 @@ class HermesBridge:
         self.bind(port)
 
     def _reset(self):
-        self._current = self._query_hash = self._block = None
+        self._current = self._query_hash = self._block = self._revision = None
 
     def bind(self, port):
         """Trusted host only. Replace the session without stacking callbacks."""
@@ -120,7 +120,11 @@ class HermesBridge:
             text = row.get('content')
             if not p._valid(text) or ident(text) != self._query_hash:
                 return
-            if self._block is None:
+            # Never keep a prior response block after an owner decision.
+            with p.db.tx() as c:
+                revision = c.execute("SELECT MAX(seq) FROM log").fetchone()[0]
+            if self._block is None or self._revision != revision:
+                self._revision = revision
                 self._block = p.turn(text)['block']
             if self._block:
                 updated = messages.copy()

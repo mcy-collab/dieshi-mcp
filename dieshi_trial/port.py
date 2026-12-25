@@ -96,6 +96,9 @@ class MemoryPort:
                     r'^[一-鿿A-Za-z0-9]{2,16}(?:放哪|放在哪|放到哪|收在哪)(?:里|儿)?了?[？?。]?$|'
                     r'^(?:查事件|查资料|查作品|查文档|沿线找|找方法|查书架|查交叉|练习题)：', message))
 
+    def needed(self, message):
+        return self.needs_lookup(message) or self.db.protected(message)
+
     def review_route(self, message):
         if self.personal_review:
             from .review import route
@@ -115,7 +118,7 @@ class MemoryPort:
                     r'勿查|不查|关闭记忆|别.{0,4}调用|无需.{0,3}记忆', message):
                 return clear
             review = self.review_route(message)
-            if review is False or (need is None and not review and not self.needs_lookup(message)):
+            if review is False or (need is None and not review and not self.needed(message)):
                 return clear
             packet = deliver(self.db.recall(message, **({"_review": True} if review else {})),
                              self.limit, visible)
@@ -170,7 +173,7 @@ class MemoryPort:
                 result = dict(result, learning='复述已送交待核，当前只引用教材。')
             elif info.get('status') not in ('retry','exhausted','budget'):
                 return deliver({'state':'skip'}, self.limit, visible)
-        if self.capture and len(message) <= 500 and result['state'] != 'skip':
+        if self.capture and len(message) <= 500 and result['state'] != 'skip' and result.get('route') != 'ledger':
             # Capture must never replace a hit, warning, calculation or tone.
             try:
                 observed = self.db.observe(message)

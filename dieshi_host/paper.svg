@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 880" role="img" aria-labelledby="name">
+<title id="name">晨光、书页与纸船</title>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#07352f"/><stop offset="1" stop-color="#21574a"/></linearGradient>
+ <linearGradient id="light" x2="0" y2="1"><stop stop-color="#688677"/><stop offset="1" stop-color="#ffd18a"/></linearGradient>
+ <linearGradient id="page" x2="0" y2="1"><stop stop-color="#fff5ce"/><stop offset="1" stop-color="#d89f57"/></linearGradient>
+ <path id="arch" fill-rule="evenodd" d="M-235 3v-200a235 235 0 0 1 470 0V3h-27v-200a208 208 0 0 0-416 0V3Z"/>
+ <g id="boat"><path fill="#f3c477" d="m-65-12 62 12 68-15-26 35h-78Z"/><path fill="#fff3cd" d="M-27-4 0-42 28-4 0 2Z"/><path d="M0-42 28-4 0 2Z" fill="#df9853"/><path d="M-65-12 0 2l38 18h-77Z" fill="#fff1cd"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h640v880H0Z"/>
+<g fill="#e6c286">
+<circle cx="74" cy="275" r="2"/><circle cx="109" cy="224" r="3"/><circle cx="558" cy="251" r="2"/>
+<path d="m510 177 3 12 12 3-12 3-3 12-3-12-12-3 12-3Z"/><circle cx="554" cy="148" r="2"/>
+</g>
+<path d="M0 585 147 492l101 37 129 16L520 454l120 70v135H0Z" fill="#326558"/>
+<path d="m26 631 57-116q119-42 237 33 115-72 237-33l57 116q-139-43-294 23-155-65-294-23" fill="#96784e"/>
+<path d="m26 613 57-112q119-42 237 33 115-72 237-33l57 112q-139-43-294 23-155-65-294-23" fill="url(#page)"/>
+<path d="M75 503q140-46 245 31 96-76 242-31l38 92q-157-50-280 31-133-81-280-31Z" fill="#ffefc2"/>
+<path fill="url(#light)" d="M175 534V406a145 96 0 0 1 290 0v128Z"/>
+<circle cx="320" cy="447" r="45" fill="#fff0bd"/>
+<path d="m181 467 67-27 56 34 71-25 76 25v60H181Z" fill="#8b9666"/>
+<path d="m163 466 103 36 99-26 108-10v67H163Z" fill="#4a7660"/>
+<g transform="translate(320 552) scale(1 .73)">
+<use href="#arch" transform="translate(0 -38) scale(.47)" fill="#ffe7ab"/>
+<use href="#arch" transform="translate(0 -20) scale(.67)" fill="#255747"/>
+<use href="#arch" transform="translate(0 -24) scale(.67)" fill="#caa163"/>
+<use href="#arch" transform="translate(0 -10) scale(.83)" fill="#173f36"/>
+<use href="#arch" transform="translate(0 -15) scale(.83)" fill="#ecd398"/>
+<use href="#arch" transform="translate(0 6)" fill="#644d34"/>
+<use href="#arch" fill="url(#page)"/>
+</g>
+<path d="M321 495C185 539 481 550 318 600S20 673 124 759q73 67-98 121h614Q720 762 429 682T365 584q114-44-44-89" fill="#0c4239"/>
+<path d="M321 495C222 534 449 559 324 603S86 683 203 757q159 89-79 123h325q227-67-49-151T339 610q114-63-18-115" fill="#276e5b"/>
+<path d="M321 495c-57 37 122 67 5 113-207 81-90 132 18 153q189 41 22 119" fill="none" stroke="#699782" stroke-width="5"/>
+<use href="#boat" transform="translate(259 655) rotate(-8) scale(.75)"/>
+<g transform="translate(388 746) rotate(9)">
+<path d="m-65-12 62 12 68-15-26 35h-78Z" fill="#d55c35"/>
+<path d="M-27-4 0-42 28-4 0 2Z" fill="#ff9364"/>
+<path d="M0-42 28-4 0 2Z" fill="#b63f26"/>
+<path d="M-65-12 0 2l38 18h-77Z" fill="#ef754a"/>
+</g>
+</svg>

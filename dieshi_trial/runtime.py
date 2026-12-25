@@ -45,12 +45,12 @@ class Runtime:
                 return clear('duplicate')
         route='idle'
         packet=clear(route)
-        capture=p.capture and len(text)<=500 and candidate(text,today())
+        capture=p.capture and len(text)<=500 and candidate(text,today()) and not p.db.protected(text)
         if need is False:
             if capture:
                 route='capture'
                 p.db.observe(text)
-        elif capture or p.warm or p.student is not None or need is True or review or p.needs_lookup(text):
+        elif capture or p.warm or p.student is not None or need is True or review or p.needed(text):
             route='turn'
             packet=p.turn(text)
         elapsed=(time.monotonic_ns()-start)//1000

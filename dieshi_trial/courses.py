@@ -4,13 +4,8 @@ from . import followup
 from . import transfer
 from .logic import check,validate,norm,tags,hits,day,blocked
 
-SCHEMA=transfer.DDL+"""
-CREATE TABLE shelf(card INTEGER PRIMARY KEY, expires TEXT NOT NULL, exclusions TEXT NOT NULL, exam TEXT NOT NULL, attempt INTEGER DEFAULT 0);
-CREATE TABLE subjects(prefix TEXT,card INTEGER,PRIMARY KEY(prefix,card));
-CREATE TABLE marks(card INTEGER PRIMARY KEY,source INTEGER,source_rev INTEGER,round_no INTEGER);
-CREATE INDEX course_children ON cards(parent,parent_rev,status);
-CREATE INDEX active_by_lane ON cards(lane,status,on_day);
-"""
+from dieshi_core import schema as _layout
+SCHEMA = transfer.DDL + _layout.SHELF
 def parse(item):
     check(type(item) is dict and set(item)-{'exclude','transfer'}=={'text','tags','source','expires','rounds'},'教材字段不符')
     note=validate(item['text'],360)

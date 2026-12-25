@@ -1,0 +1,264 @@
+{
+  "schemaVersion": 1,
+  "catalogId": "dieshi-builtins",
+  "plugins": [
+    {
+      "manifestVersion": 1,
+      "id": "dieshi.address",
+      "version": "1.0.1",
+      "name": "称呼纠正",
+      "description": "从明确的纠正生成草稿，由本人核对后生效。",
+      "access": "read",
+      "scope": "private",
+      "permissions": [
+        "current.correction.read"
+      ],
+      "action": "suggest-address",
+      "defaultEnabled": false,
+      "input": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object"
+      },
+      "distribution": {
+        "kind": "bundled",
+        "containsExecutable": false
+      }
+    },
+    {
+      "manifestVersion": 1,
+      "id": "dieshi.perspective",
+      "version": "1.0.0",
+      "name": "交叉视角",
+      "description": "只查已授权的视角交集。",
+      "access": "read",
+      "scope": "private",
+      "permissions": [
+        "library.perspective.read"
+      ],
+      "action": "query-perspective",
+      "defaultEnabled": false,
+      "input": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object"
+      },
+      "distribution": {
+        "kind": "bundled",
+        "containsExecutable": false
+      }
+    },
+    {
+      "manifestVersion": 1,
+      "id": "dieshi.course",
+      "version": "1.0.0",
+      "name": "小机补习班",
+      "description": "只查已确认教材，不发送模型请求。",
+      "access": "read",
+      "scope": "private",
+      "permissions": [
+        "library.course.read"
+      ],
+      "action": "query-course",
+      "defaultEnabled": false,
+      "input": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object"
+      },
+      "distribution": {
+        "kind": "bundled",
+        "containsExecutable": false
+      }
+    },
+    {
+      "manifestVersion": 1,
+      "id": "dieshi.practice",
+      "version": "1.0.0",
+      "name": "学习方法",
+      "description": "只读已核对的学习方法。",
+      "access": "read",
+      "scope": "private",
+      "permissions": [
+        "library.practice.read"
+      ],
+      "action": "query-practice",
+      "defaultEnabled": false,
+      "input": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object"
+      },
+      "distribution": {
+        "kind": "bundled",
+        "containsExecutable": false
+      }
+    },
+    {
+      "manifestVersion": 1,
+      "id": "dieshi.reading",
+      "version": "1.0.0",
+      "name": "资料阅读",
+      "description": "在已批准的文档内找依据。",
+      "access": "read",
+      "scope": "private",
+      "permissions": [
+        "library.reading.read"
+      ],
+      "action": "query-reading",
+      "defaultEnabled": false,
+      "input": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object"
+      },
+      "distribution": {
+        "kind": "bundled",
+        "containsExecutable": false
+      }
+    },
+    {
+      "manifestVersion": 1,
+      "id": "dieshi.story",
+      "version": "1.0.0",
+      "name": "作品查阅",
+      "description": "查找虚构内容，不能据此推断现实。",
+      "access": "read",
+      "scope": "private",
+      "permissions": [
+        "library.story.read"
+      ],
+      "action": "query-story",
+      "defaultEnabled": false,
+      "input": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object"
+      },
+      "distribution": {
+        "kind": "bundled",
+        "containsExecutable": false
+      }
+    },
+    {
+      "manifestVersion": 1,
+      "id": "dieshi.reflection",
+      "version": "1.0.0",
+      "name": "个人回顾",
+      "description": "仅在明确回顾时，核对已批准的资料。",
+      "access": "read",
+      "scope": "private",
+      "permissions": [
+        "library.reflection.read"
+      ],
+      "action": "query-reflection",
+      "defaultEnabled": false,
+      "input": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object"
+      },
+      "distribution": {
+        "kind": "bundled",
+        "containsExecutable": false
+      }
+    },
+    {
+      "manifestVersion": 1,
+      "id": "dieshi.contrast",
+      "version": "1.0.0",
+      "name": "换个说法",
+      "description": "只在本机比较经本人核准的正反例，结果仅作参考。",
+      "access": "read",
+      "scope": "private",
+      "permissions": [
+        "current.query.read",
+        "library.approved-examples.read",
+        "device.vectors.run"
+      ],
+      "action": "compare-examples",
+      "defaultEnabled": false,
+      "input": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object"
+      },
+      "distribution": {
+        "kind": "bundled",
+        "containsExecutable": false
+      }
+    },
+    {
+      "manifestVersion": 1,
+      "id": "dieshi.heartwave",
+      "version": "1.0.0",
+      "name": "心潮互动",
+      "description": "仅发送固定的一句互动和去重编号。核对回执后读回状态。",
+      "access": "write",
+      "scope": "private",
+      "permissions": [
+        "interaction.id.read",
+        "heartwave.fixture.write",
+        "heartwave.fixture.snapshot"
+      ],
+      "action": "on-turn",
+      "defaultEnabled": false,
+      "input": {
+        "type": "object",
+        "required": [
+          "phase",
+          "event",
+          "at"
+        ],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object"
+      },
+      "distribution": {
+        "kind": "bundled",
+        "containsExecutable": false
+      }
+    }
+  ]
+}

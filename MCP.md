@@ -1,5 +1,7 @@
 # 接入与召回
 
+**多库与只读接入**　只读 MCP 仍可能与可写的宿主记忆并存。请先看[专用 Hermes 配置、宿主检查和多库比对](MEMORY-BOUNDARY.md)。
+
 ## A · 宿主能执行命令
 
 按 [INSTALL.md](INSTALL.md) 输出配置，在运行 Python 的主机上通过标准输入输出交换逐行 JSON-RPC。用 initialize 协商版本，然后发送 notifications/initialized 和 tools/list。正常宿主自动完成这些动作。单条请求含换行最多 65536 字节。

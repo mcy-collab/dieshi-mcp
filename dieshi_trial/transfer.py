@@ -4,11 +4,8 @@ from . import followup
 from .logic import check,validate,blocked,WHEN
 from .evidence import intent
 
-DDL="""
-CREATE TABLE patterns(source INTEGER PRIMARY KEY, body TEXT NOT NULL);
-CREATE TABLE triggers(prefix TEXT,source INTEGER,PRIMARY KEY(prefix,source));
-CREATE INDEX trigger_cleanup ON triggers(source);
-"""
+from dieshi_core import schema as _layout
+DDL = _layout.PATTERNS
 def fold(s):
     return re.sub(r'\s+','',unicodedata.normalize('NFKC',s).lower())
 

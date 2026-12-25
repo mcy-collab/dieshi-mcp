@@ -23,6 +23,8 @@ def tools(db,writing):
     for name,(desc,props,required) in DEFS.items():
         w=name not in ('status','recall')
         if w and (not writing or (name in ('lesson','paraphrase') and db.scope=='work')):continue
+        if name=='recall' and not writing:
+            desc+='此连接只读。未授权时不得改存原生记忆、画像、文件或其他库。'
         fields={k:{'type':t} for k,t in props.items()}
         if 'area' in fields:
             fields['area'].update(enum=list(AREAS),description='专项可选。事件例“昨天 曲目 最早”，交叉例“语言+关系”。')

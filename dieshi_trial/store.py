@@ -8,31 +8,12 @@ from . import followup,situations,reading,postings,phrases,adaptive,timeline,len
 from .weave import plan,weave,relationship_axes
 from .trails import request,explore
 from .logic import (check,day,tags,tag_keys,identifier_query,validate,norm,hits,datetime,BJ,SECRET,blocked,
-                    candidate,classify,BROAD,TOPICS,target,delta,re)
+                    candidate,classify,BROAD,TOPICS,target,delta,re,misplaced)
 from .version import RELEASE, DB_FORMAT
+from dieshi_core import ledger
 VERSION=DB_FORMAT  # compatibility for existing offline callers
-SCHEMA="""
-CREATE TABLE meter(turns INTEGER,kept INTEGER,limited INTEGER,raw_chars INTEGER,block_chars INTEGER,
- added_chars INTEGER,raw_est INTEGER,block_est INTEGER);
-INSERT INTO meter VALUES(0,0,0,0,0,0,0,0);
-CREATE TABLE usage(rid TEXT PRIMARY KEY,inputs INTEGER,outputs INTEGER,cached INTEGER);
-CREATE TABLE pilot(version TEXT NOT NULL, owner TEXT NOT NULL, scope TEXT NOT NULL);
-CREATE TABLE cards(id INTEGER PRIMARY KEY AUTOINCREMENT, rev INTEGER DEFAULT 1,
- status TEXT NOT NULL,kind TEXT NOT NULL,note TEXT NOT NULL,tags TEXT NOT NULL,
- topic TEXT NOT NULL,on_day TEXT NOT NULL DEFAULT '', seen TEXT NOT NULL,
- parent INTEGER,parent_rev INTEGER,positive TEXT,negative TEXT,created INTEGER,
- lane TEXT DEFAULT 'daily',who TEXT DEFAULT 'unknown',origin TEXT DEFAULT '',lenses TEXT DEFAULT '');
-CREATE TABLE versions(card INTEGER,rev INTEGER,note TEXT,tags TEXT,changed INTEGER,PRIMARY KEY(card,rev));
-CREATE TABLE feedback(card INTEGER,rev INTEGER,outcome TEXT,observation TEXT,ts INTEGER);
-CREATE TABLE assessed(card INTEGER,rev INTEGER,passed INTEGER,PRIMARY KEY(card,rev));
-CREATE TABLE aliases(phrase TEXT PRIMARY KEY,card INTEGER,rev INTEGER,permit INTEGER);
-CREATE TABLE separate(a INTEGER NOT NULL,b INTEGER NOT NULL,PRIMARY KEY(a,b),CHECK(a<b));
-CREATE TABLE links(src INTEGER,dest INTEGER,PRIMARY KEY(src,dest));
-CREATE TABLE receipts(session TEXT,ref TEXT,ts REAL,PRIMARY KEY(session,ref));
-CREATE TABLE log(seq INTEGER PRIMARY KEY AUTOINCREMENT,ts INTEGER,verb TEXT,card INTEGER,rev INTEGER);
-CREATE TRIGGER no_modify BEFORE UPDATE ON log BEGIN SELECT RAISE(ABORT,'immutable'); END;
-CREATE TRIGGER no_remove BEFORE DELETE ON log BEGIN SELECT RAISE(ABORT,'immutable'); END;
-"""
+from dieshi_core import schema as _layout
+SCHEMA = _layout.BASE
 _STANCE = re.compile(
     r'(?P<neg>(?:不再|并非|没有?|不|未)(?:那么|这么|太|很|再|是|怎么)*)?'
     r'(?P<verb>讨厌|反感|喜欢|喜爱|偏爱|爱吃|想要|害怕)')
@@ -87,9 +68,21 @@ class Store:
                 st=entry.stat()
                 check(not st.st_mode & 0o077 and st.st_uid==os.getuid(),'试用目录或文件权限不符')
             check(self.path.stat().st_nlink==1,'不接受硬链接')
+        self._file_identity = self._identity()
         with self.tx() as db:
-            v,self.owner,self.scope=db.execute('SELECT * FROM pilot').fetchone()
+            row,=db.execute('SELECT * FROM pilot').fetchall()
+            v,self.owner,self.scope=row
             check(v==VERSION and self.scope in ('private','work'),'库版本不符')
+
+    def _identity(self):
+        result=[]
+        for entry in (self.home,self.path):
+            info=entry.stat()
+            check(not entry.is_symlink() and (entry != self.path or info.st_nlink==1))
+            if os.name=='posix':
+                check(not info.st_mode & 0o077 and info.st_uid==os.getuid(),'试用目录或文件权限不符')
+            result.append((info.st_dev,info.st_ino))
+        return result
 
     indexed=True
     combine=True
@@ -112,14 +105,20 @@ class Store:
 
     @contextmanager
     def tx(self,write=False):
+        check(self._identity()==self._file_identity,'原库已切换，请检查绑定')
         db=sqlite3.connect(self.path.as_uri()+('?mode=rw' if write else '?mode=ro'),timeout=.6,uri=True)
         db.row_factory=sqlite3.Row
         try:
             db.execute('pragma trusted_schema=OFF')
             if write:db.execute('pragma secure_delete=ON')
             db.execute('begin immediate' if write else 'begin')
+            if hasattr(self,'owner'):
+                check([tuple(r) for r in db.execute('SELECT * FROM pilot')]==[(VERSION,self.owner,self.scope)],
+                      '资料库绑定已变化')
+                ledger.exists(db)
             yield db
             if write:postings.sync(db)
+            check(self._identity()==self._file_identity,'原库已切换，请检查绑定')
             db.commit()
         except BaseException:
             db.rollback()
@@ -384,6 +383,11 @@ class Store:
             db.execute('DELETE FROM receipts WHERE ts<?',(now-900,))
             db.execute('INSERT OR IGNORE INTO receipts VALUES(?,?,?)',(session,ref,now))
 
+    def protected(self, query):
+        """Check registered topics without returning facts or enabling capture."""
+        with self.tx() as c:
+            return bool(ledger.matching(c, query))
+
     def recall(self,q,ref=None,session='',warm=False,literal=False,mode='full',*,_lesson=None,_interaction='auto',_review=False):
         from .governance import finalize
         if _review:
@@ -392,6 +396,24 @@ class Store:
                     or self.scope != 'private' or literal or mode != 'full' or ref is not None
                     or route(q) is not True):
                 return dict(state='skip',facts=[])
+        # Apply an owner's current revision before consulting any optional source.
+        check(type(q) is str and 0 < len(q.strip()) <= 1200)
+        if ref is not None:
+            day(ref)
+        check(mode in ('full','lexical','classic'))
+        def decision(c):
+            active = ledger.project(c, q)
+            if active is not None and (blocked(q) or adaptive.denied(q) or
+                    misplaced(q) or c.execute("SELECT 1 FROM aliases WHERE phrase=? AND permit=0",
+                                              (norm(q),)).fetchone()):
+                return dict(state='skip',facts=[])
+            return active
+        with self.tx() as c:
+            current = decision(c)
+            if current is not None:
+                if _lesson is not None:
+                    _lesson.clear()
+                return current
         # All owner writes to facts, aliases and references advance this clock.
         # Never keep a DB transaction open across host code.
         epoch = None
@@ -408,7 +430,7 @@ class Store:
             if preference_conflict(q,value):
                 value=dict(state='weak',decision='abstain',facts=[],hint='请核对当前偏好。')
         result=finalize(self,q,value,external=not _review and not literal and mode=="full" and ref is None)
-        if result.get('route') == 'external' or (encoder is not None and (
+        if result.get('route') == 'external' or result.get('duplicate_evidence') or (encoder is not None and (
                 result.get('facts') or result.get('references'))):
             with self.tx() as c:
                 if ((source is None and result.get('route')=='external') or
@@ -418,6 +440,12 @@ class Store:
                     result = dict(state='skip',facts=[])
         from .context import qualify as contextualize
         result=contextualize(self,result)
+        from .logic import daily_conflict
+        if daily_conflict(q,result):
+            result=ledger.hold()
+        # Re-read after an encoder/external callback, and suppress stale derivatives.
+        with self.tx() as c:
+            result = decision(c) or ledger.filter_old(c, q, result)
         if _lesson is not None and result is not value:
             _lesson.clear()
         return result

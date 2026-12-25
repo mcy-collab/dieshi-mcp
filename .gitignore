@@ -12,3 +12,10 @@ dist/
 data/
 node_modules/
 *.zip
+# Owner-managed material must stay outside the source checkout.
+home-read.json
+*.sqlite-*
+*.sqlite3-*
+*.sock
+*.token
+*.secret
